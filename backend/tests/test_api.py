@@ -228,11 +228,23 @@ def test_other_host_name_is_rejected(server):
     assert server.http.get("/api/status", headers={"Host": "evil.example"}).status_code == 400
 
 
+def test_labels_for_the_screen(server):
+    """새 RAG를 더해도 화면을 고치지 않도록, 보여 줄 이름은 서버가 준다 (R-12)."""
+    labels = server.http.get("/api/datasets").json()[0]
+    assert labels["type_labels"]["Film"] == "영화" and labels["relation_labels"]["ACTED_IN"] == "출연"
+    server.http.post("/api/index", json={})
+    for rag_id in ("naive", "hybrid", "graph"):
+        body = server.ask(rag_id=rag_id).json()
+        assert all(s["title"] for s in body["steps"])
+        assert all(e["note"] for e in body["evidence"] if e["kind"] == "chunk")
+
+
 def test_documents_and_samples(server):
     get = lambda q="": [d["title"] for d in server.http.get(f"/api/documents{q}").json()]
     assert get() == ["작은영화 (영화)", "나감독", "큰영화제"]
     assert get("?type=Person") == ["나감독"] and get("?q=영화") == ["작은영화 (영화)", "큰영화제"]
     assert server.http.get("/api/documents?type=Animal").status_code == 422
+    assert server.http.get("/api/documents").json()[1]["intro"] == DOCS[1].text
     assert server.http.get("/api/documents/2").json()["text"] == DOCS[1].text
     assert [q["id"] for q in server.http.get("/api/samples").json()] == ["단순-01"]
 

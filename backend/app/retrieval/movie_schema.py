@@ -38,5 +38,10 @@ RELATION_HINTS = {
     "PRODUCED_OR_DISTRIBUTED_BY": ["배급", "제작사", "제작한", "만든 회사"],
 }
 
+# 화면에 보여 줄 이름
+TYPE_LABELS = {"Film": "영화", "Person": "인물", "Organization": "회사", "Award": "시상식"}
+RELATION_LABELS = {"DIRECTED": "연출", "ACTED_IN": "출연", "HAS_GENRE": "장르", "HAS_THEME": "소재", "SET_IN": "배경",
+                   "WON_AWARD": "수상", "PRODUCED_OR_DISTRIBUTED_BY": "제작·배급"}
+
 RECOMMEND_RELATIONS = {"DIRECTED", "ACTED_IN", "HAS_GENRE", "HAS_THEME", "SET_IN", "WON_AWARD"}
 RECOMMEND_TYPE = "Film"

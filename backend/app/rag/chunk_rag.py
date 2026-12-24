@@ -33,6 +33,6 @@ class ChunkRag(ABC):
         context = chunk_context(evidence)
         reply = answer(self._chat, question, context)
         return RagResult(answer=reply.text, status="ok", evidence=evidence,
-                         steps=[*steps, Step("synthesize", self._chat.model)], context=context, llm_calls=1,
+                         steps=[*steps, Step("synthesize", "답변 쓰기", self._chat.model)], context=context, llm_calls=1,
                          search_ms=search_ms, elapsed_ms=ms_since(start),
                          input_tokens=reply.input_tokens, output_tokens=reply.output_tokens)

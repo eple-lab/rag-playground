@@ -58,9 +58,13 @@ rag-playground/
   docs/
 ```
 
-만든 상태(2026-12-24): `backend` 전체. `frontend`는 화면 단계에서 만든다.
+만든 상태(2026-12-24): `backend`와 `frontend`의 1차 범위. `frontend/src/app/`은 화면의 틀과 함께 쓰는 자료를 맡는다.
 
 서버 켜기: `backend` 폴더에서 `uv run python -m app.main`. API 키는 `.env.example`을 `.env`로 복사해 넣는다. 키가 없어도 서버는 켜지고 목록은 볼 수 있다.
+
+화면 켜기: 다른 터미널의 `frontend` 폴더에서 처음 한 번 `npm install`, 그다음 `npm run dev`. 주소는 `http://127.0.0.1:5173`이다.
+
+비용 없이 화면만 눌러 보기: 서버 대신 `backend` 폴더에서 `uv run python -m tests.fake_server`를 켠다. 답변은 가짜이고 로그와 색인도 따로 둔다.
 
 ## 설계 원칙
 | 원칙 | 지키는 방법 |

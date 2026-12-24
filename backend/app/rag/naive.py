@@ -14,7 +14,7 @@ from app.retrieval.vector import VectorSearch
 
 
 class NaiveRag(ChunkRag):
-    info = RagInfo(id="naive", name="Naive RAG", group="기준", summary="질문과 뜻이 가까운 청크를 찾아 답한다",
+    info = RagInfo(id="naive", name="Naive", group="기준", summary="질문과 뜻이 가까운 청크를 찾아 답해요. 다른 방식의 비교 기준이에요.",
                    min_llm_calls=1, max_llm_calls=1, needs_vectors=True)
 
     def __init__(self, chunks: Sequence[Chunk], vector: VectorSearch, chat: ChatModel):
@@ -23,6 +23,7 @@ class NaiveRag(ChunkRag):
 
     def find(self, question: str) -> tuple[list[ChunkEvidence], list[Step]]:
         ranking, sims = self._vector.ranking(question)
-        evidence = [ChunkEvidence(self._chunks[i].title, self._chunks[i].text, rank, {"similarity": round(float(sims[i]), 4)})
+        evidence = [ChunkEvidence(self._chunks[i].title, self._chunks[i].text, rank, f"유사도 {sims[i]:.2f}",
+                                  {"similarity": round(float(sims[i]), 4)})
                     for rank, i in enumerate(ranking[:settings.TOP_K], start=1)]
-        return evidence, [Step("vector_search", f"청크 {len(ranking)}개 중 {len(evidence)}개")]
+        return evidence, [Step("vector_search", "뜻으로 찾기", f"청크 {len(ranking)}개 중 {len(evidence)}개")]

@@ -1,0 +1,153 @@
+/**
+ * 무엇: 비교 화면
+ * 하는 일: 고른 RAG에 같은 질문을 따로 보내, 먼저 끝난 결과부터 보여 준다. 하나가 실패해도 나머지는 나온다
+ * 근거: docs/decisions/0010-choose-what-to-compare.md
+ * 이력: 2026-12-24 처음 만듦
+ */
+import { Fragment, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react'
+import { api, ApiError, messageOf } from '../../api/client'
+import type { AskResult } from '../../api/types'
+import { useApp } from '../../app/context'
+import { blockedReason, seconds, times } from '../../app/format'
+import { Dialog } from '../../components/Dialog'
+import { IndexButton } from '../../components/IndexButton'
+import { QuestionBar } from '../../components/QuestionBar'
+import { Meta, SourceTags } from '../../components/Result'
+
+const SIDE_BY_SIDE = 4
+
+type Cell =
+  | { ragId: string; state: 'wait' }
+  | { ragId: string; state: 'ok'; result: AskResult }
+  | { ragId: string; state: 'fail'; message: string; logId: number | null }
+
+export interface CompareState { question: string; cells: Cell[] }
+
+interface Props {
+  question: string
+  setQuestion: (text: string) => void
+  picks: Set<string>
+  setPicks: (ids: Set<string>) => void
+  state: CompareState | null
+  setState: Dispatch<SetStateAction<CompareState | null>>
+}
+
+export function ComparePage({ question, setQuestion, picks, setPicks, state, setState }: Props) {
+  const { rags, status } = useApp()
+  const [asking, setAsking] = useState(false)
+  const out = useRef<HTMLDivElement>(null)
+  const chosen = rags.filter((r) => picks.has(r.id))
+  const all = chosen.length === rags.length
+  const busy = state?.cells.some((c) => c.state === 'wait') ?? false
+  const min = chosen.reduce((n, r) => n + r.min_llm_calls, 0)
+  const max = chosen.reduce((n, r) => n + r.max_llm_calls, 0)
+  const waiting = chosen.filter((r) => blockedReason(r, status))
+  const blocked = !status.api_key_ready ? 'API 키가 없어요'
+    : chosen.length < 2 ? 'RAG를 2개 이상 골라 주세요'
+      : waiting.length ? `색인이 필요한 RAG: ${waiting.map((r) => r.name).join(', ')}` : ''
+
+  const start = () => {
+    const text = question.trim()
+    const compareId = crypto.randomUUID()
+    setState({ question: text, cells: chosen.map((r) => ({ ragId: r.id, state: 'wait' })) })
+    const put = (cell: Cell) => setState((s) => s && { ...s, cells: s.cells.map((c) => (c.ragId === cell.ragId ? cell : c)) })
+    for (const r of chosen) {
+      api.ask(r.id, text, compareId).then(
+        (result) => put({ ragId: r.id, state: 'ok', result }),
+        (e) => put({ ragId: r.id, state: 'fail', message: messageOf(e), logId: e instanceof ApiError ? e.logId : null }),
+      )
+    }
+    if (window.innerWidth <= 980) out.current?.scrollIntoView({ block: 'start' })
+  }
+  const toggle = (id: string) => {
+    const next = new Set(picks)
+    if (!next.delete(id)) next.add(id)
+    setPicks(next)
+  }
+
+  return (
+    <>
+      <section className="ask">
+        <QuestionBar question={question} setQuestion={setQuestion} label="비교하기" busy={busy} blocked={blocked}
+          minCalls={min} maxCalls={max} onRun={() => setAsking(true)}>
+          {waiting.length > 0 && <IndexButton />}
+        </QuestionBar>
+        <div className="picks" role="group" aria-label="비교할 RAG">
+          <label className="pick"><input type="checkbox" checked={all}
+            onChange={() => setPicks(new Set(all ? [] : rags.map((r) => r.id)))} /><b>전체 선택</b></label>
+          {rags.map((r) => (
+            <label key={r.id} className="pick"><input type="checkbox" checked={picks.has(r.id)} onChange={() => toggle(r.id)} />{r.name}</label>
+          ))}
+        </div>
+      </section>
+      <div ref={out} style={{ minWidth: 0 }}>
+        {!state && <section className="card empty"><p>비교할 RAG를 고르고 질문해 보세요. 먼저 끝난 결과부터 나와요.</p></section>}
+        {state && state.question !== question.trim() && <p className="asked">이 결과의 질문: {state.question}</p>}
+        {state && (state.cells.length <= SIDE_BY_SIDE ? <Cards cells={state.cells} /> : <Summary cells={state.cells} />)}
+      </div>
+      {asking && (
+        <Dialog title="이대로 비교할까요?" onClose={() => setAsking(false)} confirm={{ label: '비교 실행', run: start }}>
+          <p>{question.trim()}</p>
+          <div className="picks">{chosen.map((r) => <span key={r.id} className="tag ac">{r.name} {times(r.min_llm_calls, r.max_llm_calls)}</span>)}</div>
+          <p>OpenAI LLM을 <span className="big num">{times(min, max)}</span> 불러요.</p>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function CellState({ cell }: { cell: Cell }) {
+  if (cell.state === 'wait') return <span className="wait">찾는 중</span>
+  return cell.state === 'fail' ? <span className="tag bad">실패</span> : <span className="tag ok">끝남</span>
+}
+
+function CellBody({ cell }: { cell: Cell }) {
+  if (cell.state === 'wait') return <p className="meta">결과를 기다리고 있어요.</p>
+  if (cell.state === 'fail') return <div className="answer">{cell.message}{cell.logId && ` 로그 ${cell.logId}번에 남겼어요.`}</div>
+  return <><div className="answer">{cell.result.answer}</div><SourceTags evidence={cell.result.evidence} /></>
+}
+
+function Cards({ cells }: { cells: Cell[] }) {
+  const { rags } = useApp()
+  return (
+    <div className="grid" style={{ '--n': cells.length } as CSSProperties}>
+      {cells.map((c) => (
+        <section key={c.ragId} className="card" aria-label={rags.find((r) => r.id === c.ragId)?.name}>
+          <div className="head">
+            <h2>{rags.find((r) => r.id === c.ragId)?.name}</h2>
+            {c.state === 'ok' ? <Meta ms={c.result.elapsed_ms} calls={c.result.llm_calls} input={c.result.tokens.input} output={c.result.tokens.output} />
+              : <CellState cell={c} />}
+          </div>
+          <CellBody cell={c} />
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function Summary({ cells }: { cells: Cell[] }) {
+  const { rags } = useApp()
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n })
+  return (
+    <section className="card tw">
+      <table>
+        <thead><tr><th>RAG</th><th>상태</th><th className="w">답변</th><th className="num">시간</th><th className="num">LLM</th></tr></thead>
+        <tbody>
+          {cells.map((c) => (
+            <Fragment key={c.ragId}>
+              <tr className="hit" onClick={() => toggle(c.ragId)}>
+                <td><button className="link" aria-expanded={open.has(c.ragId)}>{open.has(c.ragId) ? '▾' : '▸'} {rags.find((r) => r.id === c.ragId)?.name}</button></td>
+                <td style={{ whiteSpace: 'nowrap' }}><CellState cell={c} /></td>
+                <td>{c.state === 'ok' ? c.result.answer.split('\n')[0] : c.state === 'fail' && <span className="meta">{c.message}</span>}</td>
+                <td className="num">{c.state === 'ok' && seconds(c.result.elapsed_ms)}</td>
+                <td className="num">{c.state === 'ok' && `${c.result.llm_calls}번`}</td>
+              </tr>
+              {open.has(c.ragId) && <tr><td colSpan={5}><CellBody cell={c} /></td></tr>}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}

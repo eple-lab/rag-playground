@@ -46,6 +46,7 @@ class ChunkEvidence:
     title: str
     text: str
     rank: int
+    note: str = ""   # 화면에 그대로 보여 줄 짧은 설명. 예: 유사도 0.48
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -68,6 +69,7 @@ class Candidate:
 @dataclass(frozen=True)
 class Step:
     name: str
+    title: str       # 화면에 그대로 보여 줄 이름
     detail: str
 
 

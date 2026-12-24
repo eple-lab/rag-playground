@@ -19,6 +19,7 @@ from app.api.schemas import MAX_ID, AskBody, DeleteLogsBody, IndexBody, KindName
 from app.assembly import RAG_INFOS
 from app.config import settings
 from app.domain.ports import LlmError
+from app.retrieval.movie_schema import RELATION_LABELS, TYPE_LABELS
 from app.services.ask import AskFailed, AskService
 from app.services.library import ApiKeyMissing, IndexBusy, IndexNotReady, Library
 
@@ -81,6 +82,12 @@ def install_guards(app: FastAPI) -> None:
         app.add_exception_handler(kind, lambda _, __, code=code: error(code))
 
 
+def _intro(text: str) -> str:
+    """목록에 보여 줄 본문 첫 부분. 제목 줄과 분류 줄은 뺀다."""
+    body = " ".join(x for x in text.splitlines() if x.strip() and not x.startswith(("#", "분류:")))
+    return body[:90]
+
+
 def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskService) -> APIRouter:
     api = APIRouter(prefix="/api")
 
@@ -91,7 +98,8 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
 
     @api.get("/datasets")
     def datasets():
-        return [{"id": x.dataset_id, "name": x.name, "document_count": len(x.documents)} for x in libraries.values()]
+        return [{"id": x.dataset_id, "name": x.name, "document_count": len(x.documents),
+                 "type_labels": TYPE_LABELS, "relation_labels": RELATION_LABELS} for x in libraries.values()]
 
     @api.get("/status")
     def status(dataset_id: ShortName = "movies"):
@@ -127,7 +135,7 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
     def documents(dataset_id: ShortName = "movies", type: KindName | None = None,
                   q: Annotated[str, Query(max_length=100)] = ""):
         word = q.strip().casefold()
-        return [{"id": i, "title": d.title, "type": d.kind, "chars": len(d.text)}
+        return [{"id": i, "title": d.title, "type": d.kind, "chars": len(d.text), "intro": _intro(d.text)}
                 for i, d in enumerate(library(dataset_id).documents, start=1)
                 if (type is None or d.kind == type) and word in d.title.casefold()]
 

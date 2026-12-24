@@ -1,0 +1,79 @@
+/**
+ * 무엇: 서버가 주고받는 자료의 모양
+ * 근거: docs/06-api.md
+ * 이력: 2026-12-24 처음 만듦
+ */
+export type AskStatus = 'ok' | 'no_evidence' | 'error'
+
+export interface Rag {
+  id: string
+  name: string
+  group: string
+  summary: string
+  min_llm_calls: number
+  max_llm_calls: number
+  needs_vectors: boolean
+}
+
+export interface Dataset {
+  id: string
+  name: string
+  document_count: number
+  type_labels: Record<string, string>
+  relation_labels: Record<string, string>
+}
+
+export interface ServerStatus {
+  api_key_ready: boolean
+  index_ready: boolean
+  index_building: boolean
+  chunk_count: number
+  findings: { source: string; kind: string; snippet: string }[]
+}
+
+export interface Sample { id: string; kind: string; text: string }
+export interface DocumentRow { id: number; title: string; type: string; chars: number; intro: string }
+export interface DocumentDetail extends Omit<DocumentRow, 'intro'> { text: string }
+
+export interface ChunkEvidence { kind: 'chunk'; title: string; text: string; rank: number; note: string }
+export interface TripleEvidence { kind: 'triple'; head: string; relation: string; tail: string; sources: string[] }
+export type Evidence = ChunkEvidence | TripleEvidence
+export interface Candidate { title: string; score: number; paths: string[] }
+export interface Step { name: string; title: string; detail: string }
+
+export interface AskResult {
+  log_id: number | null
+  rag_id: string
+  question: string
+  status: AskStatus
+  answer: string
+  evidence: Evidence[]
+  candidates: Candidate[]
+  steps: Step[]
+  elapsed_ms: number
+  llm_calls: number
+  tokens: { input: number | null; output: number | null }
+}
+
+export interface LogRow {
+  id: number
+  created_at: string
+  compare_id: string | null
+  rag_id: string
+  question: string
+  status: AskStatus
+  elapsed_ms: number
+}
+
+export interface LogPage { total: number; page: number; page_size: number; items: LogRow[] }
+
+export interface LogDetail extends LogRow {
+  answer: string | null
+  steps: Step[]
+  evidence: Evidence[]
+  candidates: Candidate[]
+  llm_calls: number | null
+  input_tokens: number | null
+  output_tokens: number | null
+  error_code: string | null
+}

@@ -9,6 +9,7 @@ from collections import Counter
 import pytest
 
 from app.domain.models import ChunkEvidence, FactEvidence
+from app.rag.graph import ROUTE_TEXT
 
 
 def test_questions_and_chunks_match(original, questions, chunks):
@@ -58,7 +59,7 @@ def test_t05_graph_rag(original, rags, chat):
         assert [[c.title, c.score, list(c.paths)] for c in result.candidates] == want["candidates"], text
         assert result.context == want["context"], text
         steps = {s.name: s.detail for s in result.steps}
-        assert steps["route"] == want["route"]
+        assert steps["route"] == ROUTE_TEXT[want["route"]]
         assert steps["find_seeds"] == (", ".join(want["seeds"]) or "없음")
         assert [s.name for s in result.steps] == _step_names(want["trace"]), text
         called = "LLM 호출 안 함" not in want["trace"][-1]

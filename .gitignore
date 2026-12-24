@@ -14,3 +14,6 @@ __pycache__/
 # Node
 node_modules/
 dist/
+
+# 화면 시안 (교재 데이터가 들어 있어 올리지 않는다)
+/draft/

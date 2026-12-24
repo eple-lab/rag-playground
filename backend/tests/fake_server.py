@@ -1,0 +1,44 @@
+"""
+무엇: 화면을 눌러 볼 때 쓰는 가짜 서버
+하는 일: 진짜 문서 80건에 가짜 임베딩과 가짜 답변을 끼운다. OpenAI를 부르지 않고, 로그와 색인은 따로 둔다
+실행: backend 폴더에서 uv run python -m tests.fake_server [저장 폴더]
+근거: docs/08-test-plan.md T-13~T-18
+이력: 2026-12-24 처음 만듦
+"""
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import uvicorn
+
+from app.adapters.log_store import LogStore
+from app.adapters.movie_files import load_documents, load_questions, load_triples
+from app.config import settings
+from app.domain.ports import LlmError
+from app.main import create_app
+from app.services.library import Library
+from tests.fakes import FakeChat, FakeEmbedder
+
+
+class ScreenChat(FakeChat):
+    """질문에 '실패시험'이 있으면 실패하고, 나머지는 잠깐 뒤에 답한다. 답에는 일부러 태그를 넣는다."""
+
+    def complete(self, system, user):
+        time.sleep(0.6)
+        if "실패시험" in user:
+            raise LlmError("Timeout")
+        self.text = "[가짜 답변] 화면 시험용이에요.\n<script>window.hacked = 1</script><img src=x onerror='window.hacked = 1'>"
+        return super().complete(system, user)
+
+
+def main() -> None:
+    folder = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="rag-fake-"))
+    source = settings.source_dir("movies")
+    library = Library("movies", "한국 영화 위키백과", load_documents(source), load_questions(source),
+                      load_triples(settings.triples_path("movies")), folder / "index", ScreenChat(), FakeEmbedder())
+    uvicorn.run(create_app([library], LogStore(folder / "log.db")), host=settings.HOST, port=settings.PORT)
+
+
+if __name__ == "__main__":
+    main()

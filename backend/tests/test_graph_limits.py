@@ -19,7 +19,7 @@ def test_t11_stops_without_llm_when_relation_never_appears():
                                               "build_context", "synthesize"]
     assert result.evidence and result.context
     assert (result.answer, result.status, result.llm_calls) == (NO_EVIDENCE, "no_evidence", 0)
-    assert "DIRECTED" in result.steps[-1].detail
+    assert "연출" in result.steps[-1].detail
     assert chat.calls == []
 
 
