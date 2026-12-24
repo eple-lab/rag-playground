@@ -136,7 +136,7 @@ function LogDialog({ id, onClose }: { id: number; onClose: () => void }) {
             <Meta ms={log.elapsed_ms} calls={log.llm_calls} input={log.input_tokens} output={log.output_tokens} />
           </div>
           <b>{log.question}</b>
-          {log.status === 'error' ? <p className="err">{log.error_code === 'llm_failed' ? 'OpenAI 호출에 실패했어요.' : '서버에서 문제가 생겼어요.'}</p>
+          {log.status === 'error' ? <p className="err">{log.error_message ?? '실패한 이유를 알 수 없어요.'}</p>
             : <div className="answer">{log.answer}</div>}
           {log.status === 'no_evidence' && <p className="meta">질문에 필요한 근거를 찾지 못해 LLM을 부르지 않았어요. 오류가 아니에요.</p>}
           {log.steps.length > 0 && <StepList steps={log.steps} />}

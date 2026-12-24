@@ -31,6 +31,12 @@ MESSAGES = {
     "index_busy": (409, "색인을 만드는 중이에요."),
     "api_key_missing": (503, ".env에 OPENAI_API_KEY를 넣고 서버를 다시 켜 주세요."),
     "llm_failed": (502, "OpenAI 호출에 실패했어요."),
+    "llm_key_rejected": (502, "OpenAI가 API 키를 거절했어요. .env의 키를 확인하고 서버를 다시 켜 주세요."),
+    "llm_quota": (502, "OpenAI 사용 한도를 다 썼어요. OpenAI의 결제 화면에서 남은 금액을 확인해 주세요."),
+    "llm_rate_limited": (502, "OpenAI에 짧은 시간에 너무 많이 요청했어요. 잠시 뒤에 다시 해 주세요."),
+    "llm_model_unavailable": (502, "이 API 키로는 쓸 수 없는 모델이에요. OpenAI에서 키의 권한을 확인해 주세요."),
+    "llm_timeout": (502, "OpenAI의 답이 너무 늦어 멈췄어요. 잠시 뒤에 다시 해 주세요."),
+    "llm_offline": (502, "OpenAI에 연결하지 못했어요. 인터넷 연결을 확인해 주세요."),
     "internal_error": (500, "서버에서 문제가 생겼어요."),
 }
 
@@ -73,12 +79,16 @@ def install_guards(app: FastAPI) -> None:
     async def _api(_, exc: ApiError):
         return error(exc.code, exc.message)
 
+    @app.exception_handler(LlmError)
+    async def _llm(_, exc: LlmError):
+        return error(exc.code)
+
     @app.exception_handler(AskFailed)
     async def _ask(_, exc: AskFailed):
         return error(exc.code, log_id=exc.log_id)
 
     for kind, code in ((ApiKeyMissing, "api_key_missing"), (IndexNotReady, "index_not_ready"),
-                       (IndexBusy, "index_busy"), (LlmError, "llm_failed"), (Exception, "internal_error")):
+                       (IndexBusy, "index_busy"), (Exception, "internal_error")):
         app.add_exception_handler(kind, lambda _, __, code=code: error(code))
 
 
@@ -158,7 +168,8 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
         row = logs.get(log_id)
         if row is None:
             raise ApiError("not_found")
-        return row
+        known = MESSAGES.get(row["error_code"] or "")
+        return {**row, "error_message": known[1] if known else None}
 
     @api.post("/logs/delete")
     def delete_logs(body: DeleteLogsBody):

@@ -71,7 +71,13 @@
 | 409 | `index_not_ready` | 필요한 색인 없이 실행 |
 | 409 | `index_busy` | 색인을 만드는 중에 또 만들기 |
 | 503 | `api_key_missing` | API 키가 없음 |
-| 502 | `llm_failed` | OpenAI 호출 실패 또는 시간 초과 |
+| 502 | `llm_key_rejected` | OpenAI가 API 키를 거절 |
+| 502 | `llm_quota` | OpenAI 사용 한도를 다 씀 |
+| 502 | `llm_rate_limited` | 짧은 시간에 너무 많이 요청 |
+| 502 | `llm_model_unavailable` | 이 키로 쓸 수 없는 모델 |
+| 502 | `llm_timeout` | 답이 너무 늦음 |
+| 502 | `llm_offline` | OpenAI에 연결하지 못함 |
+| 502 | `llm_failed` | 그 밖의 OpenAI 호출 실패 |
 | 500 | `internal_error` | 그 밖의 문제 |
 
-질문을 실행하다 실패하면 `log_id`도 함께 준다.
+질문을 실행하다 실패하면 `log_id`도 함께 준다. OpenAI 실패는 **사용자가 할 일이 달라지는 만큼** 나눴다. 로그 상세의 `error_message`는 같은 문구다.

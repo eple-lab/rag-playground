@@ -27,7 +27,7 @@ class ScreenChat(FakeChat):
     def complete(self, system, user):
         time.sleep(0.6)
         if "실패시험" in user:
-            raise LlmError("Timeout")
+            raise LlmError("Timeout", "llm_timeout")
         self.text = "[가짜 답변] 화면 시험용이에요.\n<script>window.hacked = 1</script><img src=x onerror='window.hacked = 1'>"
         return super().complete(system, user)
 

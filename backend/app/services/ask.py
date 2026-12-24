@@ -52,7 +52,7 @@ class AskService:
         try:
             fields = _result_fields(rag.run(question))
         except Exception as e:
-            code = "llm_failed" if isinstance(e, LlmError) else "internal_error"
+            code = e.code if isinstance(e, LlmError) else "internal_error"
             # 오류 원문은 화면과 로그 테이블에 남기지 않는다
             log.error("질문 실행 실패: %s (%s)", code, e if isinstance(e, LlmError) else type(e).__name__)
             elapsed = round((perf_counter() - start) * 1000)

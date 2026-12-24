@@ -127,7 +127,8 @@ def test_t09_without_api_key(tmp_path):
     assert [x["id"] for x in server.http.get("/api/rags").json()] == ["naive", "hybrid", "graph"]
 
 
-@pytest.mark.parametrize("exc, status, code", [(LlmError("Timeout"), 502, "llm_failed"),
+@pytest.mark.parametrize("exc, status, code", [(LlmError("Odd"), 502, "llm_failed"),
+                                               (LlmError("AuthenticationError", "llm_key_rejected"), 502, "llm_key_rejected"),
                                                (RuntimeError(SECRET), 500, "internal_error")])
 def test_t10_failure_is_logged_without_details(tmp_path, exc, status, code):
     server = Server(tmp_path, chat=BrokenChat(exc))
@@ -135,6 +136,7 @@ def test_t10_failure_is_logged_without_details(tmp_path, exc, status, code):
     assert (r.status_code, r.json()["code"]) == (status, code)
     saved = server.http.get(f"/api/logs/{r.json()['log_id']}").json()
     assert (saved["status"], saved["error_code"], saved["answer"]) == ("error", code, None)
+    assert saved["error_message"] == r.json()["message"]
     assert "sk-secret" not in r.text and "private" not in r.text
     assert b"sk-secret" not in server.db.read_bytes()
     assert server.http.get("/api/status").status_code == 200
@@ -206,12 +208,13 @@ def test_failed_index_can_be_retried(tmp_path):
         def embed_documents(self, texts):
             if self.document_calls == 0:
                 self.document_calls = 1
-                raise LlmError("RateLimit")
+                raise LlmError("RateLimit", "llm_quota")
             return super().embed_documents(texts)
 
     server = Server(tmp_path, embedder=FailOnce())
     r = server.http.post("/api/index", json={})
-    assert (r.status_code, r.json()["code"]) == (502, "llm_failed")
+    assert (r.status_code, r.json()["code"]) == (502, "llm_quota")
+    assert "한도" in r.json()["message"]
     assert server.http.post("/api/index", json={}).json()["created"] is True
 
 

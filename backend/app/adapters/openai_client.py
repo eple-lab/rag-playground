@@ -6,6 +6,7 @@
 """
 from collections.abc import Sequence
 
+import openai
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
@@ -14,12 +15,27 @@ from app.domain.models import LlmReply
 from app.domain.ports import LlmError
 
 
+def _reason(e: Exception) -> str:
+    """사용자가 할 일이 달라지는 만큼만 나눈다."""
+    if isinstance(e, openai.AuthenticationError):
+        return "llm_key_rejected"
+    if isinstance(e, openai.RateLimitError):
+        return "llm_quota" if e.code == "insufficient_quota" else "llm_rate_limited"
+    if isinstance(e, (openai.PermissionDeniedError, openai.NotFoundError)):
+        return "llm_model_unavailable"
+    if isinstance(e, openai.APITimeoutError):   # 연결 오류의 한 종류라 먼저 본다
+        return "llm_timeout"
+    if isinstance(e, openai.APIConnectionError):
+        return "llm_offline"
+    return "llm_failed"
+
+
 def _call(fn, *args):
-    """OpenAI의 오류를 종류 이름만 남긴 LlmError로 바꾼다."""
+    """OpenAI의 오류를 종류 이름과 이유만 남긴 LlmError로 바꾼다."""
     try:
         return fn(*args)
     except Exception as e:
-        raise LlmError(type(e).__name__) from None
+        raise LlmError(type(e).__name__, _reason(e)) from None
 
 
 class OpenAIChat:

@@ -76,4 +76,5 @@ export interface LogDetail extends LogRow {
   input_tokens: number | null
   output_tokens: number | null
   error_code: string | null
+  error_message: string | null
 }
