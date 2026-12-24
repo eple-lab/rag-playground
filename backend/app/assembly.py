@@ -6,7 +6,7 @@
 """
 from collections.abc import Sequence
 
-from app.domain.models import Chunk, Triple
+from app.domain.models import Chunk, RagInfo, Triple
 from app.domain.ports import ChatModel, Embedder, Rag
 from app.rag.graph import GraphRag
 from app.rag.hybrid import HybridRag
@@ -15,6 +15,10 @@ from app.retrieval.bm25 import Bm25Search
 from app.retrieval.graph_build import build_graph, normalize
 from app.retrieval.graph_search import GraphSearch
 from app.retrieval.vector import VectorSearch
+
+
+# 화면의 탭 순서. 아직 쓸 수 없는 RAG도 목록에는 나온다
+RAG_INFOS: list[RagInfo] = [NaiveRag.info, HybridRag.info, GraphRag.info]
 
 
 def build_rags(chunks: Sequence[Chunk], triples: Sequence[Triple], vectors, embedder: Embedder,

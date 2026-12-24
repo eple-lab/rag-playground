@@ -44,7 +44,7 @@ rag-playground/
       retrieval/   함께 쓰는 부품: 벡터 검색, BM25, 순위 합치기, 그래프, 거르기
       rag/         RAG 10가지 (한 파일에 한 방식, 부품을 조립)
       adapters/    OpenAI, 문서 파일, SQLite 연결
-      services/    질문 실행, 로그 조회
+      services/    질문 실행, 자료와 색인 관리, 숨은 지시문 검사
       api/         주소와 입력 검사
       assembly.py  부품을 이어 RAG 목록 만들기
       main.py      서버 켜기
@@ -58,7 +58,9 @@ rag-playground/
   docs/
 ```
 
-만든 상태(2026-12-24): `config`, `domain`, `adapters`(SQLite 제외), `retrieval`, `rag`, `assembly.py`. 나머지는 서버와 화면 단계에서 만든다.
+만든 상태(2026-12-24): `backend` 전체. `frontend`는 화면 단계에서 만든다.
+
+서버 켜기: `backend` 폴더에서 `uv run python -m app.main`. API 키는 `.env.example`을 `.env`로 복사해 넣는다. 키가 없어도 서버는 켜지고 목록은 볼 수 있다.
 
 ## 설계 원칙
 | 원칙 | 지키는 방법 |

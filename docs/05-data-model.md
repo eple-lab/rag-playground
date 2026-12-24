@@ -55,17 +55,23 @@ BM25 색인과 그래프는 LLM 호출 없이 만들 수 있으므로 서버를 
 | `status` | TEXT | `ok`, `no_evidence`, `error` |
 | `answer` | TEXT, 비울 수 있음 | 답변 |
 | `evidence_json` | TEXT | 찾은 근거 |
+| `candidates_json` | TEXT | GraphRAG의 추천 후보와 경로 |
 | `steps_json` | TEXT | 거친 단계. 바꾼 질문, 순위 변화, 고른 도구 등 |
 | `elapsed_ms` | INTEGER | 전체 걸린 시간 |
 | `search_ms` | INTEGER, 비울 수 있음 | 근거를 찾는 데 걸린 시간 |
 | `model` | TEXT | 답변 모델 |
-| `llm_calls` | INTEGER | LLM을 부른 횟수 |
+| `llm_calls` | INTEGER, 비울 수 있음 | LLM을 부른 횟수. 중간에 실패하면 비운다 |
 | `input_tokens`, `output_tokens` | INTEGER, 비울 수 있음 | 모든 LLM 호출의 토큰을 더한 값 |
 | `limit_reached` | INTEGER | 횟수 상한에 걸렸으면 1 |
 | `error_code` | TEXT, 비울 수 있음 | 오류 종류. 원문 메시지는 남기지 않는다 |
 
 - `no_evidence`는 GraphRAG가 LLM을 부르지 않고 멈춘 경우다. LLM이 스스로 "근거가 부족합니다"라고 답하면 `ok`다.
 - API 키와 요청 헤더는 어떤 칸에도 남기지 않는다.
+
+색인이나 키가 없어 실행하지 못한 질문은 남기지 않는다. 로그 저장이 실패하면 답변은 화면에 주고 로그 번호만 비운다. 이미 비용을 낸 답변을 잃지 않기 위해서다.
+
+## 검사 테이블 `scan_log`
+문서에서 찾은 숨은 지시문을 남긴다. 칸은 `found_at`, `dataset_id`, `source`(문서 제목), `kind`(숨김 방식), `snippet`(문장 일부)이다. 서버를 다시 켜도 같은 것을 두 번 적지 않는다.
 
 ## 메타데이터
 메타데이터 필터링이 쓸 정보다.

@@ -15,6 +15,13 @@ EMBED_MODEL = "text-embedding-3-small"
 LLM_TIMEOUT_SECONDS = 120
 LLM_MAX_RETRIES = 3
 
+HOST = "127.0.0.1"   # 다른 기기에서 접속하지 못하게 한다. 바꾸지 않는다
+PORT = 8000
+# 개발용 화면(Vite)의 주소
+ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+MAX_QUESTION_CHARS = 500
+LOG_PAGE_SIZE = 20
+
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 120
 TOP_K = 6
@@ -31,6 +38,10 @@ def source_dir(dataset_id: str) -> Path:
 
 def index_dir(dataset_id: str) -> Path:
     return DATA_DIR / "index" / dataset_id
+
+
+def log_db_path() -> Path:
+    return DATA_DIR / "logs" / "playground.db"
 
 
 def triples_path(dataset_id: str) -> Path:

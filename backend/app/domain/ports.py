@@ -10,6 +10,10 @@ from typing import Protocol
 from app.domain.models import LlmReply, RagInfo, RagResult
 
 
+class LlmError(Exception):
+    """답변 모델이나 임베딩 호출 실패. 원문 메시지에는 내부 정보가 있을 수 있어 담지 않는다."""
+
+
 class ChatModel(Protocol):
     model: str
 
