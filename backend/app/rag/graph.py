@@ -59,7 +59,7 @@ def _context(facts: list[FactEvidence], candidates: list[Candidate]) -> str:
 
 class GraphRag:
     info = RagInfo(id="graph", name="GraphRAG", group="관계", summary="감독, 출연 같은 관계를 따라가며 찾아요.",
-                   min_llm_calls=0, max_llm_calls=1, needs_vectors=False)
+                   min_llm_calls=0, max_llm_calls=1, needs_vectors=())
 
     def __init__(self, search: GraphSearch, chat: ChatModel):
         self.search = search

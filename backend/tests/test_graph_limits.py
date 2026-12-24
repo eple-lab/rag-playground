@@ -7,6 +7,7 @@
 from app.assembly import build_rags
 from app.domain.models import Triple
 from app.rag.graph import NO_EVIDENCE
+from app.retrieval.corpus import Corpus
 from tests.fakes import FakeChat, FakeEmbedder
 
 TRIPLES = [Triple("작은영화", "Film", "HAS_GENRE", "스릴러", "Genre", {}, "문서")]
@@ -14,7 +15,7 @@ TRIPLES = [Triple("작은영화", "Film", "HAS_GENRE", "스릴러", "Genre", {},
 
 def test_t11_stops_without_llm_when_relation_never_appears():
     chat = FakeChat()
-    result = build_rags([], TRIPLES, None, FakeEmbedder(), chat)["graph"].run("작은영화의 감독은 누구야?")
+    result = build_rags(Corpus.build([], TRIPLES), {}, FakeEmbedder(), chat)["graph"].run("작은영화의 감독은 누구야?")
     assert [s.name for s in result.steps] == ["route", "find_seeds", "expand", "deepen", "expand", "deepen", "expand",
                                               "build_context", "synthesize"]
     assert result.evidence and result.context
@@ -24,4 +25,4 @@ def test_t11_stops_without_llm_when_relation_never_appears():
 
 
 def test_only_graph_is_available_without_vectors():
-    assert list(build_rags([], TRIPLES, None, FakeEmbedder(), FakeChat())) == ["graph"]
+    assert list(build_rags(Corpus.build([], TRIPLES), {}, FakeEmbedder(), FakeChat())) == ["graph"]

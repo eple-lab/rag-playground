@@ -15,6 +15,7 @@ MAX_ID = 2**63 - 1   # SQLite 정수의 끝
 RowId = Annotated[int, Field(ge=1, le=MAX_ID)]
 ShortName = Annotated[str, StringConstraints(min_length=1, max_length=40)]
 KindName = Literal["Film", "Person", "Organization", "Award"]
+VectorName = Literal["chunk", "child"]
 StatusName = Literal["ok", "no_evidence", "error"]
 
 
@@ -31,6 +32,7 @@ class AskBody(_Body):
 
 class IndexBody(_Body):
     dataset_id: ShortName = "movies"
+    names: Annotated[list[VectorName], Field(min_length=1, max_length=2)]
 
 
 class DeleteLogsBody(_Body):

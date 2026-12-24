@@ -58,7 +58,7 @@ function Chunks({ items }: { items: ChunkEvidence[] }) {
                   {type && <span className="tag">{dataset.type_labels[type] ?? type}</span>}
                   {e.note && <span className="tag num">{e.note}</span>}
                 </span>
-                <span className="x">{e.text}</span>
+                <span className="x">{e.highlight ? <><mark>맞은 조각</mark> {e.highlight}</> : e.text}</span>
               </span>
             </button>
           )

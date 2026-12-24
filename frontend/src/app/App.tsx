@@ -73,7 +73,8 @@ export function App() {
   useEffect(() => { if (page === 'rag' && rag) setLastRag(rag.id) }, [page, rag])
 
   const light = !data ? ['연결 전', '--tx3'] : !data.status.api_key_ready ? ['API 키 없음', '--bad']
-    : !data.status.index_ready ? ['색인 없음', '--warn'] : ['준비됨', '--ok']
+    : data.status.vectors.every((v) => v.ready) ? ['준비됨', '--ok']
+      : [data.status.vectors.some((v) => v.ready) ? '색인 일부 없음' : '색인 없음', '--warn']
   return (
     <>
       <header>

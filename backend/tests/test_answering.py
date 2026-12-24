@@ -10,7 +10,8 @@ import pytest
 from app.adapters.vector_files import load_vectors, save_vectors
 from app.config import settings
 from app.domain.models import Chunk
-from app.rag.answering import SYSTEM_PROMPT, answer, wrap_external
+from app.rag.answering import SYSTEM_PROMPT, answer
+from app.rag.prompts import wrap_external
 from tests.fakes import FakeChat
 
 CHUNKS = [Chunk("가", "첫째"), Chunk("나", "둘째")]

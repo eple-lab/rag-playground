@@ -47,6 +47,12 @@ class Server:
     def ask(self, question="작은영화의 감독은?", rag_id="graph", **more):
         return self.http.post("/api/ask", json={"rag_id": rag_id, "question": question, **more})
 
+    def build(self, *names):
+        return self.http.post("/api/index", json={"names": list(names) or ["chunk"]})
+
+    def ready(self):
+        return [v["name"] for v in self.http.get("/api/status").json()["vectors"] if v["ready"]]
+
     def logs(self, query=""):
         return self.http.get(f"/api/logs{query}").json()
 
@@ -120,11 +126,12 @@ def test_t08_document_is_found_by_number_only(server, path, status):
 def test_t09_without_api_key(tmp_path):
     server = Server(tmp_path, chat=None, embedder=None)
     assert server.http.get("/api/status").json()["api_key_ready"] is False
-    for r in (server.ask(), server.http.post("/api/index", json={})):
+    for r in (server.ask(), server.build()):
         assert (r.status_code, r.json()["code"]) == (503, "api_key_missing")
     # 키가 없어도 목록은 볼 수 있다
     assert len(server.http.get("/api/documents").json()) == 3
-    assert [x["id"] for x in server.http.get("/api/rags").json()] == ["naive", "hybrid", "graph"]
+    assert [x["id"] for x in server.http.get("/api/rags").json()] == ["naive", "hybrid", "multi_query", "hyde", "metadata",
+                                                                       "parent_child", "rerank", "graph"]
 
 
 @pytest.mark.parametrize("exc, status, code", [(LlmError("Odd"), 502, "llm_failed"),
@@ -172,11 +179,11 @@ def test_t12_real_documents_have_no_false_alarm(documents):
 
 def test_index_is_needed_built_once_and_reused(tmp_path):
     server = Server(tmp_path)
-    assert server.http.get("/api/status").json()["index_ready"] is False
+    assert server.ready() == []
     r = server.ask(rag_id="naive")
     assert (r.status_code, r.json()["code"]) == (409, "index_not_ready")
-    assert server.http.post("/api/index", json={}).json() == {"created": True, "chunk_count": 3}
-    assert server.http.post("/api/index", json={}).json()["created"] is False
+    assert server.build().json() == {"created": ["chunk"]}
+    assert server.build().json()["created"] == []
     assert server.embedder.document_calls == 1
     for rag_id in ("naive", "hybrid"):
         body = server.ask(rag_id=rag_id).json()
@@ -193,14 +200,14 @@ def test_index_double_click_calls_openai_once(tmp_path):
             return super().embed_documents(texts)
 
     server = Server(tmp_path, embedder=SlowEmbedder())
-    first = Thread(target=lambda: server.http.post("/api/index", json={}))
+    first = Thread(target=lambda: server.build())
     first.start()
     assert entered.wait(10)
-    second = server.http.post("/api/index", json={})
+    second = server.build()
     release.set()
     first.join(10)
     assert (second.status_code, second.json()["code"]) == (409, "index_busy")
-    assert server.embedder.document_calls == 1 and server.library.index_ready
+    assert server.embedder.document_calls == 1 and server.ready() == ["chunk"]
 
 
 def test_failed_index_can_be_retried(tmp_path):
@@ -212,10 +219,10 @@ def test_failed_index_can_be_retried(tmp_path):
             return super().embed_documents(texts)
 
     server = Server(tmp_path, embedder=FailOnce())
-    r = server.http.post("/api/index", json={})
+    r = server.build()
     assert (r.status_code, r.json()["code"]) == (502, "llm_quota")
     assert "한도" in r.json()["message"]
-    assert server.http.post("/api/index", json={}).json()["created"] is True
+    assert server.build().json()["created"] == ["chunk"]
 
 
 @pytest.mark.parametrize("origin, status", [("https://evil.example", 403), ("null", 403), ("http://localhost:5173", 200),
@@ -235,7 +242,7 @@ def test_labels_for_the_screen(server):
     """새 RAG를 더해도 화면을 고치지 않도록, 보여 줄 이름은 서버가 준다 (R-12)."""
     labels = server.http.get("/api/datasets").json()[0]
     assert labels["type_labels"]["Film"] == "영화" and labels["relation_labels"]["ACTED_IN"] == "출연"
-    server.http.post("/api/index", json={})
+    server.build()
     for rag_id in ("naive", "hybrid", "graph"):
         body = server.ask(rag_id=rag_id).json()
         assert all(s["title"] for s in body["steps"])

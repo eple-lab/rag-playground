@@ -43,7 +43,7 @@ export const api = {
   document: (id: number) => call<DocumentDetail>(`/documents/${id}`),
   ask: (ragId: string, question: string, compareId: string | null = null) =>
     call<AskResult>('/ask', { rag_id: ragId, question, compare_id: compareId }),
-  buildIndex: () => call<{ created: boolean }>('/index', {}),
+  buildIndex: (names: string[]) => call<{ created: string[] }>('/index', { names }),
   logs: (f: { rag_id?: string; status?: string; page: number }) => call<LogPage>(`/logs${query(f)}`),
   log: (id: number) => call<LogDetail>(`/logs/${id}`),
   deleteLogs: (ids: number[]) => call<{ deleted: number }>('/logs/delete', { ids }),

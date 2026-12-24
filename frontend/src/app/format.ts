@@ -2,7 +2,7 @@
  * 무엇: 화면에 보여 줄 글자를 만드는 함수
  * 이력: 2026-12-24 처음 만듦
  */
-import type { DocumentRow, Rag, ServerStatus } from '../api/types'
+import type { DocumentRow, Rag, ServerStatus, VectorSet } from '../api/types'
 
 export const MAX_QUESTION = 500
 
@@ -16,9 +16,14 @@ export function questionError(text: string): string {
   return n > MAX_QUESTION ? `질문은 ${MAX_QUESTION}자까지예요. 지금 ${n}자예요.` : ''
 }
 
+/** 이 RAG들에 필요한데 아직 없는 벡터 묶음 */
+export function missingVectors(rags: Rag[], status: ServerStatus): VectorSet[] {
+  return status.vectors.filter((v) => !v.ready && rags.some((r) => r.needs_vectors.includes(v.name)))
+}
+
 export function blockedReason(rag: Rag, status: ServerStatus): string {
   if (!status.api_key_ready) return 'API 키가 없어요'
-  return rag.needs_vectors && !status.index_ready ? '색인이 필요해요' : ''
+  return missingVectors([rag], status).length ? '색인이 필요해요' : ''
 }
 
 /** "ACTED_IN:송강호 → ACTED_IN:괴물"을 "출연 송강호 → 출연 괴물"로 바꾼다 */

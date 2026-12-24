@@ -12,11 +12,12 @@ import { App } from './App'
 
 const RAGS = [['naive', 'Naive', '기준', 1, 1, true], ['hybrid', '하이브리드', '검색 품질', 1, 1, true], ['new_one', '새 방식', '새 묶음', 2, 6, false],
   ['graph', 'GraphRAG', '관계', 0, 1, false], ['fifth', '다섯째', '관계', 1, 1, false]].map(
-  ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors, summary: `${name} 설명` }))
+  ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors: needs_vectors ? ['chunk'] : [], summary: `${name} 설명` }))
 const DOCS = [{ id: 1, title: '기생충 (영화)', type: 'Film', chars: 1200, intro: '첫 부분' }, { id: 2, title: '송강호', type: 'Person', chars: 900, intro: '배우' }]
 const EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>'
 
 type Handler = (body: any) => { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }>
+const vectors = (ready: boolean) => [{ name: 'chunk', label: '청크', count: 700, ready }, { name: 'child', label: '작은 조각', count: 2000, ready: true }]
 let calls: { path: string; body: any }[]
 let status: Record<string, unknown>
 let handlers: Record<string, Handler>
@@ -30,7 +31,7 @@ const asks = () => calls.filter((c) => c.path === '/ask')
 
 beforeEach(() => {
   calls = []
-  status = { api_key_ready: true, index_ready: true, index_building: false, chunk_count: 700, findings: [] }
+  status = { api_key_ready: true, index_building: false, findings: [], vectors: vectors(true) }
   handlers = {
     '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' } }] }),
     '/rags': () => ({ body: RAGS }),
@@ -39,7 +40,7 @@ beforeEach(() => {
     '/documents/1': () => ({ body: { ...DOCS[0], text: `원문 ${EVIL}` } }),
     '/status': () => ({ body: status }),
     '/ask': (b) => ({ body: answer(b.rag_id, b.question) }),
-    '/index': () => { status = { ...status, index_ready: true }; return { body: { created: true } } },
+    '/index': () => { status = { ...status, vectors: vectors(true) }; return { body: { created: ['chunk'] } } },
     '/logs': () => ({ body: { total: 0, page: 1, page_size: 20, items: [] } }),
   }
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -55,7 +56,7 @@ async function open(hash = '') {
   window.location.hash = hash
   const user = userEvent.setup()
   render(<StrictMode><App /></StrictMode>)
-  await screen.findByText(/^(준비됨|색인 없음|API 키 없음)$/)
+  await screen.findByText(/^(준비됨|색인 (일부 )?없음|API 키 없음)$/)
   calls = []
   return user
 }
@@ -164,18 +165,18 @@ describe('RAG 하나씩', () => {
   })
 
   it('색인이 없으면 막고, 확인받은 뒤에만 만든다', async () => {
-    status = { ...status, index_ready: false }
+    status = { ...status, vectors: vectors(false) }
     const user = await open()
     expect((button('질문하기') as HTMLButtonElement).disabled).toBe(true)
     await user.click(button('색인 만들기'))
     expect(calls.filter((c) => c.path === '/index')).toHaveLength(0)
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '색인 만들기' }))
     await waitFor(() => expect((button('질문하기') as HTMLButtonElement).disabled).toBe(false))
-    expect(calls.filter((c) => c.path === '/index')).toHaveLength(1)
+    expect(calls.filter((c) => c.path === '/index').map((c) => c.body)).toEqual([{ names: ['chunk'] }])
   })
 
   it('키가 없으면 모든 실행을 막는다', async () => {
-    status = { ...status, api_key_ready: false, index_ready: false }
+    status = { ...status, api_key_ready: false, vectors: vectors(false) }
     await open('rag/graph')
     expect((button('질문하기') as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('API 키가 없어요')).toBeTruthy()

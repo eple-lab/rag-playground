@@ -29,3 +29,4 @@
 ## 이력
 - 2026-12-24: 처음 제안
 - 2026-12-24: eple 확인 ("좋아")
+- 2026-12-24: 만들면서 [RankGPT](https://ar5iv.labs.arxiv.org/html/2304.09542)의 방법과 같음을 확인. 세부는 [D-0015](0015-second-round-details.md)

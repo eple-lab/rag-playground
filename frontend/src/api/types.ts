@@ -12,7 +12,7 @@ export interface Rag {
   summary: string
   min_llm_calls: number
   max_llm_calls: number
-  needs_vectors: boolean
+  needs_vectors: string[]
 }
 
 export interface Dataset {
@@ -23,11 +23,13 @@ export interface Dataset {
   relation_labels: Record<string, string>
 }
 
+/** 임베딩해 둔 글 묶음. chunk는 청크, child는 작은 조각이다 */
+export interface VectorSet { name: string; label: string; count: number; ready: boolean }
+
 export interface ServerStatus {
   api_key_ready: boolean
-  index_ready: boolean
   index_building: boolean
-  chunk_count: number
+  vectors: VectorSet[]
   findings: { source: string; kind: string; snippet: string }[]
 }
 
@@ -35,7 +37,7 @@ export interface Sample { id: string; kind: string; text: string }
 export interface DocumentRow { id: number; title: string; type: string; chars: number; intro: string }
 export interface DocumentDetail extends Omit<DocumentRow, 'intro'> { text: string }
 
-export interface ChunkEvidence { kind: 'chunk'; title: string; text: string; rank: number; note: string }
+export interface ChunkEvidence { kind: 'chunk'; title: string; text: string; rank: number; note: string; highlight: string }
 export interface TripleEvidence { kind: 'triple'; head: string; relation: string; tail: string; sources: string[] }
 export type Evidence = ChunkEvidence | TripleEvidence
 export interface Candidate { title: string; score: number; paths: string[] }

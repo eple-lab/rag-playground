@@ -2,7 +2,7 @@
 무엇: 자료 묶음 하나와 그 자료로 만든 RAG들
 하는 일: 문서와 색인을 들고 있다가, 색인이 만들어지면 RAG를 다시 조립한다
 근거: docs/decisions/0013-swappable-dataset.md, docs/02-architecture.md "비기능 요구"
-이력: 2026-12-24 처음 만듦
+이력: 2026-12-24 처음 만듦 / 2026-12-24 색인을 둘(청크, 작은 조각)로 나눔
 """
 from collections.abc import Sequence
 from pathlib import Path
@@ -13,8 +13,11 @@ from app.assembly import build_rags
 from app.config import settings
 from app.domain.models import Document, Question, Triple
 from app.domain.ports import ChatModel, Embedder, Rag
-from app.retrieval.chunks import split_documents
+from app.retrieval.corpus import Corpus
 from app.services.content_scan import scan_documents
+
+# 벡터 묶음 이름 → 화면에 보여 줄 이름. 파일 이름은 <이름>_vectors
+VECTOR_LABELS = {"chunk": "청크", "child": "작은 조각"}
 
 
 class ApiKeyMissing(Exception):
@@ -35,17 +38,21 @@ class Library:
         self.dataset_id, self.name = dataset_id, name
         self.documents, self.questions = list(documents), list(questions)
         self.findings = scan_documents(documents)
-        self._triples, self._index_dir = triples, index_dir
+        self._corpus = Corpus.build(documents, triples)
+        self._index_dir = index_dir
         self._chat, self._embedder = chat, embedder
-        self._chunks = split_documents(documents)
         self._lock = Lock()
         self._rags: dict[str, Rag] = {}
-        self._assemble(load_vectors(index_dir, "chunk_vectors", self._chunks, settings.EMBED_MODEL))
+        self._vectors = {}
+        for name_ in VECTOR_LABELS:
+            found = load_vectors(index_dir, f"{name_}_vectors", self._corpus.pieces(name_), settings.EMBED_MODEL)
+            if found is not None:
+                self._vectors[name_] = found
+        self._assemble()
 
-    def _assemble(self, vectors) -> None:
-        self.index_ready = vectors is not None
-        if self._chat and self._embedder:
-            self._rags = build_rags(self._chunks, self._triples, vectors, self._embedder, self._chat)
+    def _assemble(self) -> None:
+        if self.api_key_ready:
+            self._rags = build_rags(self._corpus, self._vectors, self._embedder, self._chat)
 
     @property
     def api_key_ready(self) -> bool:
@@ -56,8 +63,9 @@ class Library:
         return self._lock.locked()
 
     @property
-    def chunk_count(self) -> int:
-        return len(self._chunks)
+    def vectors(self) -> list[dict]:
+        return [{"name": n, "label": label, "count": len(self._corpus.pieces(n)), "ready": n in self._vectors}
+                for n, label in VECTOR_LABELS.items()]
 
     def rag(self, rag_id: str) -> Rag:
         if not self.api_key_ready:
@@ -66,18 +74,24 @@ class Library:
             raise IndexNotReady
         return self._rags[rag_id]
 
-    def build_index(self) -> bool:
-        """새로 만들었으면 True. 이미 있으면 OpenAI를 부르지 않는다."""
+    def build_index(self, names: Sequence[str]) -> list[str]:
+        """새로 만든 벡터 묶음의 이름. 이미 있는 것은 OpenAI를 부르지 않는다."""
         if not self.api_key_ready:
             raise ApiKeyMissing
         if not self._lock.acquire(blocking=False):
             raise IndexBusy
+        created = []
         try:
-            if self.index_ready:
-                return False
-            vectors = self._embedder.embed_documents([c.text for c in self._chunks])
-            save_vectors(self._index_dir, "chunk_vectors", self._chunks, settings.EMBED_MODEL, vectors)
-            self._assemble(vectors)
-            return True
+            for name in VECTOR_LABELS:
+                if name not in names or name in self._vectors:
+                    continue
+                pieces = self._corpus.pieces(name)
+                vectors = self._embedder.embed_documents([c.text for c in pieces])
+                save_vectors(self._index_dir, f"{name}_vectors", pieces, settings.EMBED_MODEL, vectors)
+                # 하나를 만들 때마다 쓸 수 있게 한다. 다음 것이 실패해도 앞의 것은 남는다
+                self._vectors = {**self._vectors, name: vectors}
+                self._assemble()
+                created.append(name)
+            return created
         finally:
             self._lock.release()

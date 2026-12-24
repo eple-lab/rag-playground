@@ -123,6 +123,8 @@ main,.tabs{padding-left:14px;padding-right:14px}
 th,td{padding:9px 7px}}
 @media(max-width:560px){.ask .row{flex-direction:column}
 .ask textarea{height:74px;flex:none}}
+mark{background:var(--acs);color:var(--ac);border-radius:6px;padding:0 6px}
+.steps span.d{white-space:pre-line}
 .facts.open{max-height:420px;overflow:auto}
 .pager{display:flex;gap:10px;justify-content:center;align-items:center}
 .asked{color:var(--tx3);font-size:13.5px;margin-bottom:8px}

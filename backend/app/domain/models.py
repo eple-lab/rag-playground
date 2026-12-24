@@ -47,6 +47,7 @@ class ChunkEvidence:
     text: str
     rank: int
     note: str = ""   # 화면에 그대로 보여 줄 짧은 설명. 예: 유사도 0.48
+    highlight: str = ""   # 청크 안에서 실제로 맞은 부분. 없으면 빈 글
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -88,7 +89,7 @@ class RagInfo:
     summary: str
     min_llm_calls: int
     max_llm_calls: int
-    needs_vectors: bool
+    needs_vectors: tuple[str, ...]   # 필요한 벡터 묶음. chunk, child
 
 
 @dataclass(frozen=True)

@@ -114,8 +114,8 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
     @api.get("/status")
     def status(dataset_id: ShortName = "movies"):
         x = library(dataset_id)
-        return {"dataset_id": x.dataset_id, "api_key_ready": x.api_key_ready, "index_ready": x.index_ready,
-                "index_building": x.index_building, "chunk_count": x.chunk_count,
+        return {"dataset_id": x.dataset_id, "api_key_ready": x.api_key_ready, "index_building": x.index_building,
+                "vectors": x.vectors,
                 "findings": [{"source": s, "kind": k, "snippet": t} for s, k, t in x.findings]}
 
     @api.get("/rags")
@@ -138,8 +138,7 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
 
     @api.post("/index")
     def index(body: IndexBody):
-        x = library(body.dataset_id)
-        return {"created": x.build_index(), "chunk_count": x.chunk_count}
+        return {"created": library(body.dataset_id).build_index(body.names)}
 
     @api.get("/documents")
     def documents(dataset_id: ShortName = "movies", type: KindName | None = None,

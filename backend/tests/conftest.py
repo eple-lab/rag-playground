@@ -9,7 +9,7 @@ import pytest
 from app.adapters.movie_files import load_documents, load_questions, load_triples
 from app.assembly import build_rags
 from app.config import settings
-from app.retrieval.chunks import split_documents
+from app.retrieval.corpus import Corpus
 from tests.fakes import FakeChat, FakeEmbedder
 from tests.original_notebook import expected_results, notebook_path
 
@@ -39,20 +39,20 @@ def chat():
 
 
 @pytest.fixture(scope="session")
-def chunks(documents):
-    return split_documents(documents)
+def corpus(documents):
+    return Corpus.build(documents, load_triples(settings.triples_path("movies")))
 
 
 @pytest.fixture(scope="session")
-def triples(documents):
-    return load_triples(settings.triples_path("movies"))
+def chunks(corpus):
+    return corpus.chunks
 
 
 @pytest.fixture(scope="session")
-def vectors(chunks):
-    return FakeEmbedder().embed_documents([c.text for c in chunks])
+def vectors(corpus):
+    return {n: FakeEmbedder().embed_documents([c.text for c in corpus.pieces(n)]) for n in ("chunk", "child")}
 
 
 @pytest.fixture
-def rags(chunks, triples, vectors, chat):
-    return build_rags(chunks, triples, vectors, FakeEmbedder(), chat)
+def rags(corpus, vectors, chat):
+    return build_rags(corpus, vectors, FakeEmbedder(), chat)

@@ -57,7 +57,7 @@ export function AskPage({ rag, question, setQuestion, state, setState }: Props) 
         <p className="meta" style={{ fontSize: 14, color: 'var(--tx2)' }}>{rag.summary}</p>
         <QuestionBar question={question} setQuestion={setQuestion} label="질문하기" busy={state.busy} blocked={blocked}
           minCalls={rag.min_llm_calls} maxCalls={rag.max_llm_calls} onRun={run}>
-          {rag.needs_vectors && <IndexButton />}
+          <IndexButton rags={[rag]} />
         </QuestionBar>
       </section>
       <div ref={out} aria-live="polite">

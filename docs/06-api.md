@@ -4,12 +4,12 @@
 
 | 방식 | 주소 | 하는 일 |
 | --- | --- | --- |
-| GET | `/api/status` | API 키가 있는지, 색인이 준비됐는지, 만드는 중인지, 문서에서 찾은 수상한 글 |
-| GET | `/api/rags` | RAG 목록: 이름, 묶음, 설명, 예상 LLM 호출 수(최소, 최대), 색인이 필요한지. 화면이 탭과 확인 팝업에 쓴다 |
+| GET | `/api/status` | API 키가 있는지, 색인(`vectors`)마다 준비됐는지, 만드는 중인지, 문서에서 찾은 수상한 글 |
+| GET | `/api/rags` | RAG 목록: 이름, 묶음, 설명, 예상 LLM 호출 수(최소, 최대), 필요한 색인. 화면이 탭과 확인 팝업에 쓴다 |
 | GET | `/api/datasets` | 쓸 수 있는 자료 목록과 종류·관계의 한글 이름. 처음에는 `movies` 하나 |
 | GET | `/api/samples` | 예시 질문 |
 | POST | `/api/ask` | RAG 하나로 질문 실행 |
-| POST | `/api/index` | 아직 없는 벡터 만들기 |
+| POST | `/api/index` | 벡터 만들기. `names`에 `chunk`, `child` 중 필요한 것을 넣는다. 이미 있으면 건너뛴다 |
 | GET | `/api/documents` | 문서 목록 (`type`, `q`로 거르기) |
 | GET | `/api/documents/{id}` | 문서 원문 |
 | GET | `/api/logs` | 로그 목록 (`rag_id`, `status`, `page`) |
@@ -44,7 +44,7 @@
   "tokens": {"input": 0, "output": 0}
 }
 ```
-- 청크를 쓰는 방식은 `evidence`에 `{"kind": "chunk", "title": "...", "text": "...", "rank": 1, "note": "유사도 0.48", "extra": {}}`를 담는다. `note`는 화면에 그대로 보여 줄 글이다. `extra`에는 처음 순위나 맞은 자식 조각처럼 방식마다 다른 정보를 넣는다.
+- 청크를 쓰는 방식은 `evidence`에 `{"kind": "chunk", "title": "...", "text": "...", "rank": 1, "note": "유사도 0.48", "extra": {}}`를 담는다. `note`는 화면에 그대로 보여 줄 글이고, `highlight`는 청크 안에서 실제로 맞은 부분이다. `extra`에는 처음 순위나 맞은 자식 조각처럼 방식마다 다른 정보를 넣는다.
 - `candidates`는 GraphRAG만 채운다.
 - `steps`는 모든 방식이 채운다. 거친 순서대로 담는다.
 

@@ -21,6 +21,15 @@ from app.services.library import Library
 from tests.fakes import FakeChat, FakeEmbedder
 
 
+# 답변 전 단계의 가짜 답. 시스템 프롬프트에 든 말로 어느 단계인지 안다
+SCRIPT = {
+    "서로 다른 역할의 검색어": "송강호가 나온 영화는?\n기생충 배우들의 출연작\n기생충 출연진의 대표작",
+    "위키백과 문단을 하나": "송강호는 《기생충》, 《택시운전사》, 《변호인》에 출연한 대한민국의 배우이다.",
+    "조건을 뽑아라": '{"kind": "Person", "year_from": null, "year_to": null, "keywords": []}',
+    "순서를 다시 매긴다": " > ".join(f"[{n}]" for n in (14, 3, 9, 1, 2, 17)),
+}
+
+
 class ScreenChat(FakeChat):
     """질문에 '실패시험'이 있으면 실패하고, 나머지는 잠깐 뒤에 답한다. 답에는 일부러 태그를 넣는다."""
 
@@ -28,6 +37,10 @@ class ScreenChat(FakeChat):
         time.sleep(0.6)
         if "실패시험" in user:
             raise LlmError("Timeout", "llm_timeout")
+        for word, reply in SCRIPT.items():
+            if word in system:
+                self.text = reply
+                return super().complete(system, user)
         self.text = "[가짜 답변] 화면 시험용이에요.\n<script>window.hacked = 1</script><img src=x onerror='window.hacked = 1'>"
         return super().complete(system, user)
 

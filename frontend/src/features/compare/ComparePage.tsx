@@ -70,7 +70,7 @@ export function ComparePage({ question, setQuestion, picks, setPicks, state, set
       <section className="ask">
         <QuestionBar question={question} setQuestion={setQuestion} label="비교하기" busy={busy} blocked={blocked}
           minCalls={min} maxCalls={max} onRun={() => setAsking(true)}>
-          {waiting.length > 0 && <IndexButton />}
+          <IndexButton rags={chosen} />
         </QuestionBar>
         <div className="picks" role="group" aria-label="비교할 RAG">
           <label className="pick"><input type="checkbox" checked={all}

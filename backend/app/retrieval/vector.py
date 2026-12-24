@@ -4,6 +4,8 @@
 근거: 노트북 셀 45
 이력: 2026-12-24 처음 만듦
 """
+from collections.abc import Sequence
+
 import numpy as np
 
 from app.domain.ports import Embedder
@@ -18,6 +20,13 @@ class VectorSearch:
 
     def ranking(self, question: str) -> tuple[list[int], np.ndarray]:
         """(청크 번호를 가까운 순서로, 청크 번호별 유사도)"""
-        q = np.asarray(self._embedder.embed_query(question), dtype=float)
+        return self._rank(self._embedder.embed_query(question))
+
+    def rankings(self, texts: Sequence[str]) -> list[tuple[list[int], np.ndarray]]:
+        """글 여러 개를 임베딩 호출 한 번으로 찾는다."""
+        return [self._rank(v) for v in self._embedder.embed_documents(texts)]
+
+    def _rank(self, vector: Sequence[float]) -> tuple[list[int], np.ndarray]:
+        q = np.asarray(vector, dtype=float)
         sims = self._vectors @ (q / np.linalg.norm(q))
         return [int(i) for i in np.argsort(-sims)], sims
