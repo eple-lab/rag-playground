@@ -1,0 +1,30 @@
+"""
+무엇: 안쪽 코드가 바깥에 바라는 약속
+하는 일: 답변 모델, 임베딩, RAG가 갖춰야 할 함수를 정한다. 지키기만 하면 바꿔 끼울 수 있다
+근거: docs/02-architecture.md "설계 원칙"
+이력: 2026-12-24 처음 만듦
+"""
+from collections.abc import Sequence
+from typing import Protocol
+
+from app.domain.models import LlmReply, RagInfo, RagResult
+
+
+class ChatModel(Protocol):
+    model: str
+
+    def complete(self, system: str, user: str) -> LlmReply: ...
+
+
+class Embedder(Protocol):
+    model: str
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]: ...
+
+    def embed_query(self, text: str) -> list[float]: ...
+
+
+class Rag(Protocol):
+    info: RagInfo
+
+    def run(self, question: str) -> RagResult: ...
