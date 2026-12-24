@@ -12,7 +12,7 @@ from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
 from app.domain.ports import ChatModel
 from app.rag.chunk_rag import ChunkRag
-from app.rag.prompts import SAFETY_RULES, wrap_external
+from app.rag.prompts import SAFETY_RULES, tidy, wrap_external
 from app.retrieval.vector import VectorSearch
 
 CANDIDATES = 20
@@ -44,7 +44,7 @@ class RerankRag(ChunkRag):
         candidates = ranking[:CANDIDATES]
         # 답변 단계가 읽을 만큼만 보여 준다. 읽지 못할 뒷부분을 보고 고르지 않게 한다
         listing = "\n\n".join(
-            f"[{n}] ({self._chunks[i].title}) {re.sub(r'\s+', ' ', self._chunks[i].text)[:self.chars_in_prompt]}"
+            f"[{n}] ({self._chunks[i].title}) {tidy(self._chunks[i].text, self.chars_in_prompt)}"
             for n, i in enumerate(candidates, start=1))
         reply = chat.complete(PROMPT, f"{wrap_external(listing)}\n\n질문: {question}\n순서:").text
         order, filled = parse_order(reply, len(candidates))

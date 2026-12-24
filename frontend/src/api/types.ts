@@ -55,6 +55,7 @@ export interface AskResult {
   elapsed_ms: number
   llm_calls: number
   tokens: { input: number | null; output: number | null }
+  limit_reached: boolean
 }
 
 export interface LogRow {
@@ -79,4 +80,5 @@ export interface LogDetail extends LogRow {
   output_tokens: number | null
   error_code: string | null
   error_message: string | null
+  limit_reached: boolean
 }

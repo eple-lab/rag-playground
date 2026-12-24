@@ -23,6 +23,10 @@ export function Meta({ ms, calls, input, output }: { ms: number; calls: number |
   return <small className="num">{parts.join(' · ')}</small>
 }
 
+export function LimitNotice() {
+  return <p className="warn">정해 둔 횟수 안에 충분한 근거를 찾거나 확인하지 못했어요. 그때까지 모은 근거로 쓴 답이에요.</p>
+}
+
 export function StepList({ steps }: { steps: Step[] }) {
   return (
     <ol className="steps">

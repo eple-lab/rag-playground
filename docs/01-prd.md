@@ -43,8 +43,8 @@ R-06의 "팝업 확인"은 두 가지로 정했다: **실행 전에 확인받는
 | GraphRAG 질문 1번 | LLM 0~1번 |
 | Naive, 하이브리드, 부모 문서 질문 1번 | LLM 1번 |
 | 쿼리 확장, HyDE, 메타데이터, 리랭킹 질문 1번 | LLM 2번 |
-| Agentic 질문 1번 | LLM 2~6번 |
-| Self/Corrective 질문 1번 | LLM 3~7번 |
+| Agentic 질문 1번 | LLM 3~6번 |
+| Self/Corrective 질문 1번 | LLM 2~7번 |
 | 10가지 모두 비교 1번 | LLM 16~25번 |
 
 GraphRAG를 뺀 방식은 검색할 때 질문 임베딩도 부른다. Agentic은 고른 도구에 따라 다르다.

@@ -131,7 +131,7 @@ def test_t09_without_api_key(tmp_path):
     # 키가 없어도 목록은 볼 수 있다
     assert len(server.http.get("/api/documents").json()) == 3
     assert [x["id"] for x in server.http.get("/api/rags").json()] == ["naive", "hybrid", "multi_query", "hyde", "metadata",
-                                                                       "parent_child", "rerank", "graph"]
+                                                                       "parent_child", "rerank", "corrective", "agentic", "graph"]
 
 
 @pytest.mark.parametrize("exc, status, code", [(LlmError("Odd"), 502, "llm_failed"),

@@ -4,12 +4,17 @@
 근거: docs/08-test-plan.md T-01~T-05
 이력: 2026-12-24 처음 만듦
 """
+import re
 from collections import Counter
 
 import pytest
 
 from app.domain.models import ChunkEvidence, FactEvidence
 from app.rag.graph import ROUTE_TEXT
+
+
+def _one_line(text):
+    return re.sub(r"\s+", " ", text)
 
 
 def test_questions_and_chunks_match(original, questions, chunks):
@@ -31,7 +36,8 @@ def test_t02_t03_chunk_rags(original, rags, chat, rag_id):
         assert all(isinstance(e, ChunkEvidence) for e in result.evidence)
         assert [[e.title, e.text] for e in result.evidence] == want["hits"], text
         assert [e.rank for e in result.evidence] == [1, 2, 3, 4, 5, 6]
-        assert result.context == want["context"], text
+        # 원본은 줄바꿈을 없애고 넘긴다. 우리는 살리므로(D-0017) 공백과 줄바꿈의 차이만 빼고 비교한다
+        assert _one_line(result.context) == _one_line(want["context"]), text
         assert (result.status, result.llm_calls) == ("ok", 1)
     assert len(chat.calls) == 13
 

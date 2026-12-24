@@ -153,6 +153,19 @@ describe('RAG 하나씩', () => {
     expect((window as any).hacked).toBeUndefined()
   })
 
+  it('횟수 상한에 걸린 답은 그렇다고 알린다', async () => {
+    handlers['/ask'] = (b) => ({ body: { ...answer(b.rag_id, b.question), limit_reached: b.question === '어려운 질문' } })
+    const user = await open()
+    await type(user, '쉬운 질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('naive의 답')
+    expect(screen.queryByText(/정해 둔 횟수/)).toBeNull()
+    await user.clear(screen.getByLabelText('질문'))
+    await type(user, '어려운 질문')
+    await user.click(button('질문하기'))
+    expect(await screen.findByText(/정해 둔 횟수/)).toBeTruthy()
+  })
+
   it('빈 질문과 긴 질문은 보내지 않는다', async () => {
     const user = await open()
     await user.click(button('질문하기'))

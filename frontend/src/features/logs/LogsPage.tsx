@@ -10,7 +10,7 @@ import type { LogDetail, LogPage } from '../../api/types'
 import { useApp } from '../../app/context'
 import { logTime, seconds } from '../../app/format'
 import { Dialog } from '../../components/Dialog'
-import { EvidenceView, Meta, STATUS, StepList } from '../../components/Result'
+import { EvidenceView, LimitNotice, Meta, STATUS, StepList } from '../../components/Result'
 
 export function LogsPage() {
   const { rags } = useApp()
@@ -139,6 +139,7 @@ function LogDialog({ id, onClose }: { id: number; onClose: () => void }) {
           {log.status === 'error' ? <p className="err">{log.error_message ?? '실패한 이유를 알 수 없어요.'}</p>
             : <div className="answer">{log.answer}</div>}
           {log.status === 'no_evidence' && <p className="meta">질문에 필요한 근거를 찾지 못해 LLM을 부르지 않았어요. 오류가 아니에요.</p>}
+          {log.limit_reached && <LimitNotice />}
           {log.steps.length > 0 && <StepList steps={log.steps} />}
           {log.status !== 'error' && <EvidenceView evidence={log.evidence} candidates={log.candidates} />}
           <p className="meta">저장된 기록이라 다시 봐도 비용이 들지 않아요.</p>

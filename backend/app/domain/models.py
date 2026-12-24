@@ -96,7 +96,7 @@ class RagInfo:
 class RagResult:
     answer: str
     status: Status
-    evidence: list[ChunkEvidence] | list[FactEvidence]
+    evidence: list[ChunkEvidence | FactEvidence]
     steps: list[Step]
     context: str
     llm_calls: int

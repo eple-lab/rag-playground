@@ -4,14 +4,13 @@
 근거: docs/10-rag-methods.md 5번
 이력: 2026-12-24 처음 만듦
 """
-import json
-import re
 from collections.abc import Mapping, Sequence
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
 from app.domain.ports import ChatModel
 from app.rag.chunk_rag import ChunkRag
+from app.rag.llm_json import read_json
 from app.retrieval.metadata import Condition, DocMeta
 from app.retrieval.movie_schema import TYPE_LABELS
 from app.retrieval.vector import VectorSearch
@@ -30,11 +29,7 @@ JSON 하나로만 답하라:
 
 def parse_condition(text: str) -> Condition:
     """LLM의 답은 믿지 않고 하나씩 검사한다. 이상한 값은 그 조건만 버린다."""
-    found = re.search(r"\{.*\}", text, re.DOTALL)
-    try:
-        raw = json.loads(found[0]) if found else {}
-    except ValueError:
-        return Condition()
+    raw = read_json(text)
 
     def year(name: str) -> int | None:
         v = raw.get(name)

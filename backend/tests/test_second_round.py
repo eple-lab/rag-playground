@@ -228,7 +228,7 @@ def test_t27_calls_stay_in_the_announced_range(corpus, vectors):
         result = rags[info.id].run(Q)
         assert result.llm_calls == len(chat.calls)
         assert info.min_llm_calls <= result.llm_calls <= info.max_llm_calls, info.id
-    assert len({i.id for i in RAG_INFOS}) == 8
+    assert len({i.id for i in RAG_INFOS}) == 10
 
 
 def test_each_rag_needs_only_its_own_vectors(corpus, vectors):

@@ -19,6 +19,8 @@ eple: "계속 고칠 거라 결정 기록 자세히 써 줘" (2026-12-24)
 | [D-0013](0013-swappable-dataset.md) | 교재 데이터로 시작하고 나중에 eple의 프로젝트 문서를 더한다 | eple 확인 |
 | [D-0014](0014-screen-layout.md) | 화면은 시안 1대로, 탭은 한 줄로 | eple 확인 |
 | [D-0015](0015-second-round-details.md) | 2차 RAG 5가지의 세부 설정 | Claude 제안 |
+| [D-0016](0016-third-round-details.md) | 3차 RAG 2가지의 세부 설정 | Claude 제안 |
+| [D-0017](0017-keep-line-breaks.md) | LLM에 넘기는 글의 줄바꿈을 살린다 | eple 확인 |
 
 ## 관계
 ```mermaid
@@ -30,6 +32,8 @@ flowchart TB
     D7 --> D9["D-0009 세 번에 나누기"]
     D7 --> D10["D-0010 골라서 비교"]
     D5["D-0005 확인 팝업"] --> D10
+    D12 --> D16["D-0016 3차 세부 설정"]
+    D12 --> D17["D-0017 줄바꿈 살리기"]
     D9 --> D15["D-0015 2차 세부 설정"]
     D8 --> D11["D-0011 LLM 리랭킹"]
     D7 --> D12["D-0012 횟수 제한"]

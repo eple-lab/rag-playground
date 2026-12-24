@@ -11,7 +11,7 @@ from app.adapters.vector_files import load_vectors, save_vectors
 from app.config import settings
 from app.domain.models import Chunk
 from app.rag.answering import SYSTEM_PROMPT, answer
-from app.rag.prompts import wrap_external
+from app.rag.prompts import tidy, wrap_external
 from tests.fakes import FakeChat
 
 CHUNKS = [Chunk("가", "첫째"), Chunk("나", "둘째")]
@@ -53,3 +53,8 @@ def test_missing_or_broken_vector_file(tmp_path):
     assert load_vectors(tmp_path, "v", CHUNKS, "m") is None
     with pytest.raises(ValueError):
         save_vectors(tmp_path, "v", CHUNKS, "m", [[1, 2]])
+
+
+def test_tidy_keeps_lines_and_removes_blank_ones():
+    assert tidy("상 목록\n\n\n  감독상,\t 편집상  \n \n후보\r\n작품상\n", 100) == "상 목록\n감독상, 편집상\n후보\n작품상"
+    assert tidy("가나\n다라", 4) == "가나\n다" and tidy(" \n\n", 9) == ""

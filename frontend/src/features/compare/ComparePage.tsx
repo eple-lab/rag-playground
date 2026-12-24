@@ -12,7 +12,7 @@ import { blockedReason, seconds, times } from '../../app/format'
 import { Dialog } from '../../components/Dialog'
 import { IndexButton } from '../../components/IndexButton'
 import { QuestionBar } from '../../components/QuestionBar'
-import { Meta, SourceTags } from '../../components/Result'
+import { LimitNotice, Meta, SourceTags } from '../../components/Result'
 
 const SIDE_BY_SIDE = 4
 
@@ -104,7 +104,7 @@ function CellState({ cell }: { cell: Cell }) {
 function CellBody({ cell }: { cell: Cell }) {
   if (cell.state === 'wait') return <p className="meta">결과를 기다리고 있어요.</p>
   if (cell.state === 'fail') return <div className="answer">{cell.message}{cell.logId && ` 로그 ${cell.logId}번에 남겼어요.`}</div>
-  return <><div className="answer">{cell.result.answer}</div><SourceTags evidence={cell.result.evidence} /></>
+  return <><div className="answer">{cell.result.answer}</div>{cell.result.limit_reached && <LimitNotice />}<SourceTags evidence={cell.result.evidence} /></>
 }
 
 function Cards({ cells }: { cells: Cell[] }) {

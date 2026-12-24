@@ -5,6 +5,7 @@
 근거: docs/08-test-plan.md T-13~T-18
 이력: 2026-12-24 처음 만듦
 """
+import json
 import sys
 import tempfile
 import time
@@ -21,11 +22,22 @@ from app.services.library import Library
 from tests.fakes import FakeChat, FakeEmbedder
 
 
+def _next_tool(user: str) -> str:
+    plan = {5: ("graph_search", "기생충"), 4: ("graph_search", "송강호"), 3: ("read_document", "송강호"), 2: ("finish", "")}
+    left = next(n for n in (5, 4, 3, 2, 1) if f"남은 횟수: {n}" in user)
+    tool, value = plan.get(left, ("finish", ""))
+    return json.dumps({"reason": "시험용 이유", "tool": tool, "input": value}, ensure_ascii=False)
+
+
 # 답변 전 단계의 가짜 답. 시스템 프롬프트에 든 말로 어느 단계인지 안다
 SCRIPT = {
     "서로 다른 역할의 검색어": "송강호가 나온 영화는?\n기생충 배우들의 출연작\n기생충 출연진의 대표작",
     "위키백과 문단을 하나": "송강호는 《기생충》, 《택시운전사》, 《변호인》에 출연한 대한민국의 배우이다.",
     "조건을 뽑아라": '{"kind": "Person", "year_from": null, "year_to": null, "keywords": []}',
+    "검색 결과를 점검한다": '{"relevant": [2, 4], "enough": false, "missing": "다른 배우의 출연작이 없다"}',
+    "부족한 사실을 찾을 검색어": "기생충에 출연한 배우 이름",
+    "답변을 점검한다": '{"supported": false, "problem": "시험용 지적이다"}',
+    "답을 찾는 조사원": _next_tool,
     "순서를 다시 매긴다": " > ".join(f"[{n}]" for n in (14, 3, 9, 1, 2, 17)),
 }
 
@@ -39,7 +51,7 @@ class ScreenChat(FakeChat):
             raise LlmError("Timeout", "llm_timeout")
         for word, reply in SCRIPT.items():
             if word in system:
-                self.text = reply
+                self.text = reply(user) if callable(reply) else reply
                 return super().complete(system, user)
         self.text = "[가짜 답변] 화면 시험용이에요.\n<script>window.hacked = 1</script><img src=x onerror='window.hacked = 1'>"
         return super().complete(system, user)

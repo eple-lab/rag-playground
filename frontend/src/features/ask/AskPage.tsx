@@ -11,7 +11,7 @@ import { useApp } from '../../app/context'
 import { blockedReason } from '../../app/format'
 import { IndexButton } from '../../components/IndexButton'
 import { QuestionBar } from '../../components/QuestionBar'
-import { EvidenceView, Meta, StepList } from '../../components/Result'
+import { EvidenceView, LimitNotice, Meta, StepList } from '../../components/Result'
 
 export interface AskState { busy: boolean; result?: AskResult; error?: string; logId?: number | null }
 
@@ -93,6 +93,7 @@ function Outcome({ state, blocked, name, question }: { state: AskState; blocked:
           {r.question !== question.trim() && <p className="asked">이 답변의 질문: {r.question}</p>}
           <div className="answer">{r.answer}</div>
           {r.status === 'no_evidence' && <p className="meta">질문에 필요한 근거를 찾지 못해 LLM을 부르지 않았어요. 오류가 아니에요.</p>}
+          {r.limit_reached && <LimitNotice />}
           {r.log_id === null && <p className="warn">이 결과는 로그에 저장하지 못했어요.</p>}
         </section>
         <section className="card"><div className="head"><h2>거친 단계</h2></div><StepList steps={r.steps} /></section>
