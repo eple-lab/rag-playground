@@ -1,7 +1,7 @@
 # rag-playground 문서
 
 같은 영화 문서로 RAG 10가지를 탭으로 나눠 돌려 보고 비교하는 웹 화면의 문서다.
-PRD는 2026-12-24에 확정했고 계속 고쳐 나간다. 지금은 **1차(RAG 3가지, 서버, 화면)를 만든 단계**이고 실제 OpenAI로는 아직 돌리지 않았다.
+PRD는 2026-12-24에 확정했고 계속 고쳐 나간다. 지금은 **1차(RAG 3가지, 서버, 화면)를 만든 단계**이고 실제 OpenAI로도 돌아가는 것을 확인했다.
 
 ## 목차
 | 문서 | 내용 | 이럴 때 읽는다 |
@@ -17,6 +17,7 @@ PRD는 2026-12-24에 확정했고 계속 고쳐 나간다. 지금은 **1차(RAG 
 | [08-test-plan.md](08-test-plan.md) | 테스트 목록과 기대 결과 | 테스트를 만들 때 |
 | [09-open-questions.md](09-open-questions.md) | 아직 정하지 않은 것과 추천 | eple이 결정할 때 |
 | [10-rag-methods.md](10-rag-methods.md) | RAG 10가지의 흐름, 설정, 볼 것, 약한 곳 | RAG를 만들거나 결과를 읽을 때 |
+| [11-evaluation-log.md](11-evaluation-log.md) | 실제로 돌려 본 결과와 읽은 것 | 답변, 시간, 비용이 궁금할 때 |
 | [decisions/](decisions/README.md) | 결정 기록 (한 결정에 한 파일) | 왜 이렇게 했는지 궁금할 때 |
 | [worklog.md](worklog.md) | 날짜별 한 일, 확인 못 한 것 | 작업을 이어받을 때 |
 
