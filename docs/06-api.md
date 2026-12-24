@@ -1,0 +1,72 @@
+# API 계약
+
+상태: Claude 제안. 구현하면서 바뀌면 이 문서를 먼저 고친다.
+
+| 방식 | 주소 | 하는 일 |
+| --- | --- | --- |
+| GET | `/api/status` | API 키가 있는지, 색인이 준비됐는지 |
+| GET | `/api/rags` | RAG 목록: 이름, 묶음, 설명, 예상 LLM 호출 수(최소, 최대), 색인이 필요한지. 화면이 탭과 확인 팝업에 쓴다 |
+| GET | `/api/datasets` | 쓸 수 있는 자료 목록. 처음에는 `movies` 하나 |
+| GET | `/api/samples` | 예시 질문 |
+| POST | `/api/ask` | RAG 하나로 질문 실행 |
+| POST | `/api/index` | 아직 없는 벡터 만들기 |
+| GET | `/api/documents` | 문서 목록 (`type`, `q`로 거르기) |
+| GET | `/api/documents/{id}` | 문서 원문 |
+| GET | `/api/logs` | 로그 목록 (`rag_id`, `status`, `page`) |
+| GET | `/api/logs/{id}` | 로그 상세 |
+| POST | `/api/logs/delete` | 고른 로그 삭제 |
+
+## 질문 실행
+요청:
+```json
+{"dataset_id": "movies", "rag_id": "graph", "question": "영화 《기생충》의 감독은 누구인가?", "compare_id": null}
+```
+
+응답(값은 모양을 보여 주는 예시이고 실제 실행 결과가 아니다):
+```json
+{
+  "log_id": 12,
+  "rag_id": "graph",
+  "status": "ok",
+  "answer": "...",
+  "evidence": [
+    {"kind": "triple", "head": "봉준호", "relation": "DIRECTED", "tail": "기생충", "sources": ["기생충 (영화)"]}
+  ],
+  "candidates": [],
+  "steps": [
+    {"name": "route", "detail": "local"},
+    {"name": "find_seeds", "detail": "기생충"}
+  ],
+  "llm_calls": 1,
+  "limit_reached": false,
+  "elapsed_ms": 0,
+  "search_ms": 0,
+  "tokens": {"input": 0, "output": 0}
+}
+```
+- 청크를 쓰는 방식은 `evidence`에 `{"kind": "chunk", "title": "...", "text": "...", "rank": 1, "extra": {}}`를 담는다. `extra`에는 처음 순위나 맞은 자식 조각처럼 방식마다 다른 정보를 넣는다.
+- `candidates`는 GraphRAG만 채운다.
+- `steps`는 모든 방식이 채운다. 거친 순서대로 담는다.
+
+예시 질문, 색인 만들기, 문서 목록, 로그 목록도 `dataset_id`를 받는다.
+
+## 입력 검사
+| 값 | 규칙 |
+| --- | --- |
+| `question` | 앞뒤 공백을 뗀 뒤 1~500자 |
+| `rag_id` | `/api/rags`에 있는 값만 |
+| `dataset_id` | `/api/datasets`에 있는 값만 |
+| `compare_id` | 비우거나 UUID |
+| 문서 `id` | 서버가 가진 목록의 번호만. 파일 경로는 받지 않는다 |
+| 삭제할 로그 | 1~100개의 번호 |
+
+## 오류
+오류는 `{"code": "...", "message": "..."}` 모양으로 돌려준다.
+
+| 상태 | `code` | 때 |
+| --- | --- | --- |
+| 422 | `invalid_input` | 입력 검사에 걸림 |
+| 404 | `not_found` | 없는 문서나 로그 |
+| 409 | `index_not_ready` | 필요한 색인 없이 실행 |
+| 503 | `api_key_missing` | API 키가 없음 |
+| 502 | `llm_failed` | OpenAI 호출 실패 또는 시간 초과 |
