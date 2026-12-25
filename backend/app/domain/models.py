@@ -61,6 +61,35 @@ class FactEvidence:
 
 
 @dataclass(frozen=True)
+class WebSource:
+    title: str
+    url: str
+
+
+@dataclass(frozen=True)
+class WebReply:
+    text: str
+    sources: tuple[WebSource, ...]
+    input_tokens: int | None
+    output_tokens: int | None
+
+
+@dataclass(frozen=True)
+class WebEvidence:
+    query: str
+    text: str
+    sources: tuple[WebSource, ...]
+
+
+@dataclass(frozen=True)
+class Finding:
+    """숨은 지시문으로 보이는 글. source는 문서 제목이나 웹 주소."""
+    source: str
+    kind: str
+    snippet: str
+
+
+@dataclass(frozen=True)
 class Candidate:
     title: str
     score: float
@@ -101,6 +130,7 @@ class RagInfo:
     needs_vectors: tuple[str, ...]   # 필요한 벡터 묶음. chunk, child
     prompt_versions: tuple[PromptVersion, ...] = ()   # 고를 수 있는 판이 없으면 비운다
     default_version: str | None = None
+    max_web_searches: int = 0   # 0이면 웹 검색을 쓰지 않는 RAG다
 
     def version(self, version_id: str | None) -> PromptVersion | None:
         """고른 판. 고르지 않았으면 기본 판. 없는 판이면 KeyError."""
@@ -118,7 +148,7 @@ class RagInfo:
 class RagResult:
     answer: str
     status: Status
-    evidence: list[ChunkEvidence | FactEvidence]
+    evidence: list[ChunkEvidence | FactEvidence | WebEvidence]
     steps: list[Step]
     context: str
     llm_calls: int
@@ -128,3 +158,5 @@ class RagResult:
     output_tokens: int | None = None
     candidates: list[Candidate] = field(default_factory=list)
     limit_reached: bool = False
+    web_searches: int = 0
+    findings: list[Finding] = field(default_factory=list)   # 웹 결과에서 찾은 숨은 지시문

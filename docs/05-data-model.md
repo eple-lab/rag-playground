@@ -52,6 +52,7 @@ BM25 색인과 그래프는 LLM 호출 없이 만들 수 있으므로 서버를 
 | `dataset_id` | TEXT | 쓴 자료. 처음에는 `movies` 하나 |
 | `rag_id` | TEXT | [RAG 10가지](10-rag-methods.md)의 `rag_id` |
 | `prompt_version` | TEXT, 비울 수 있음 | 지시문의 판. 판이 없는 RAG와 2026-12-25 전의 로그는 비어 있다 |
+| `web_searches` | INTEGER, 비울 수 있음 | 웹을 검색한 횟수. 2026-12-25 전의 로그는 비어 있다 |
 | `question` | TEXT | 질문 |
 | `status` | TEXT | `ok`, `no_evidence`, `error` |
 | `answer` | TEXT, 비울 수 있음 | 답변 |
@@ -72,7 +73,7 @@ BM25 색인과 그래프는 LLM 호출 없이 만들 수 있으므로 서버를 
 색인이나 키가 없어 실행하지 못한 질문은 남기지 않는다. 로그 저장이 실패하면 답변은 화면에 주고 로그 번호만 비운다. 이미 비용을 낸 답변을 잃지 않기 위해서다.
 
 ## 검사 테이블 `scan_log`
-문서에서 찾은 숨은 지시문을 남긴다. 칸은 `found_at`, `dataset_id`, `source`(문서 제목), `kind`(숨김 방식), `snippet`(문장 일부)이다. 서버를 다시 켜도 같은 것을 두 번 적지 않는다.
+문서와 웹 검색 결과에서 찾은 숨은 지시문을 남긴다. 웹이면 `source`가 주소다. 칸은 `found_at`, `dataset_id`, `source`(문서 제목), `kind`(숨김 방식), `snippet`(문장 일부)이다. 서버를 다시 켜도 같은 것을 두 번 적지 않는다.
 
 ## 메타데이터
 메타데이터 필터링이 쓸 정보다.

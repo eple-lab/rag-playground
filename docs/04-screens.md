@@ -29,6 +29,8 @@ flowchart TB
 
 지시문의 판이 여러 개인 RAG에는 판 고르기와 "지시문 보기"가 나온다. 비교 화면에서는 판마다 따로 고른다([D-0018](decisions/0018-prompt-versions.md)).
 
+Self/Corrective와 Agentic에는 웹 검색 스위치가 있다. 켜면 비용과 검색어가 밖으로 나간다는 것을 함께 보여 준다([D-0019](decisions/0019-web-search.md)).
+
 아직 만들지 않은 RAG는 탭을 보여 주지 않는다.
 
 | 자리 | 내용 |

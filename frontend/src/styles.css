@@ -133,3 +133,7 @@ mark{background:var(--acs);color:var(--ac);border-radius:6px;padding:0 6px}
 .prompt{white-space:pre-wrap;font-size:14px;color:var(--tx2);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin-top:8px}
 .prompt>div{padding:1px 14px}
 .prompt>.new{background:var(--acs);color:var(--tx);box-shadow:inset 3px 0 var(--ac)}
+.web+.web{border-top:1px solid var(--line);padding-top:12px}
+.web{display:grid;gap:6px;margin-bottom:12px}
+.web .doc{font-size:14px}
+a.tag{text-decoration:none}

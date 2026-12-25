@@ -10,7 +10,7 @@ import pytest
 
 from app.assembly import RAG_INFOS, build_rags
 from app.config import settings
-from app.domain.models import Document, LlmReply
+from app.domain.models import Document
 from app.rag.metadata_filter import parse_condition
 from app.rag.multi_query import parse_queries
 from app.rag.prompts import SAFETY_RULES
@@ -28,10 +28,6 @@ class ScriptedChat(FakeChat):
     def __init__(self, *replies):
         super().__init__()
         self.replies = list(replies)
-
-    def complete(self, system, user):
-        reply = super().complete(system, user)
-        return LlmReply(self.replies.pop(0), 10, 5) if self.replies else reply
 
 
 def make(corpus, vectors, *replies):

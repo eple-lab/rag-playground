@@ -7,7 +7,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from app.config import settings
 
@@ -29,6 +29,7 @@ class AskBody(_Body):
     dataset_id: ShortName = "movies"
     compare_id: UUID | None = None
     prompt_version: ShortName | None = None
+    web: StrictBool = False
 
 
 class IndexBody(_Body):

@@ -13,7 +13,7 @@ import { App } from './App'
 const VERSIONS = [{ id: 'v1', name: '1판 기존', note: '처음', texts: { decide: '첫 줄\n옛 줄' } }, { id: 'v2', name: '2판 다듬음', note: '짧게 하려고', texts: { decide: '첫 줄\n새 줄' } }]
 const RAGS = [['naive', 'Naive', '기준', 1, 1, true], ['hybrid', '하이브리드', '검색 품질', 1, 1, true], ['new_one', '새 방식', '새 묶음', 2, 6, false],
   ['graph', 'GraphRAG', '관계', 0, 1, false], ['fifth', '다섯째', '관계', 1, 1, false]].map(
-  ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors: needs_vectors ? ['chunk'] : [], summary: `${name} 설명`, prompt_versions: id === 'new_one' ? VERSIONS : [], default_version: id === 'new_one' ? 'v1' : null }))
+  ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors: needs_vectors ? ['chunk'] : [], summary: `${name} 설명`, prompt_versions: id === 'new_one' ? VERSIONS : [], default_version: id === 'new_one' ? 'v1' : null, max_web_searches: id === 'new_one' ? 2 : 0 }))
 const DOCS = [{ id: 1, title: '기생충 (영화)', type: 'Film', chars: 1200, intro: '첫 부분' }, { id: 2, title: '송강호', type: 'Person', chars: 900, intro: '배우' }]
 const EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>'
 
@@ -21,10 +21,11 @@ type Handler = (body: any) => { status?: number; body: unknown } | Promise<{ sta
 const vectors = (ready: boolean) => [{ name: 'chunk', label: '청크', count: 700, ready }, { name: 'child', label: '작은 조각', count: 2000, ready: true }]
 let calls: { path: string; body: any }[]
 let status: Record<string, unknown>
+let webAllowed = true
 let handlers: Record<string, Handler>
 
 const answer = (rag_id: string, question: string, text = `${rag_id}의 답`) => ({
-  log_id: 7, rag_id, question, status: 'ok', answer: text, elapsed_ms: 1234, llm_calls: 1, tokens: { input: 10, output: 5 }, candidates: [],
+  log_id: 7, rag_id, question, status: 'ok', answer: text, elapsed_ms: 1234, llm_calls: 1, tokens: { input: 10, output: 5 }, candidates: [], web_searches: 0, findings: [],
   evidence: [1, 2, 3, 4].map((rank) => ({ kind: 'chunk', title: '송강호', text: `근거 ${rank}`, rank, note: '유사도 0.50' })),
   steps: [{ name: 'x', title: '뜻으로 찾기', detail: '6개' }],
 })
@@ -32,9 +33,10 @@ const asks = () => calls.filter((c) => c.path === '/ask')
 
 beforeEach(() => {
   calls = []
+  webAllowed = true
   status = { api_key_ready: true, index_building: false, findings: [], vectors: vectors(true) }
   handlers = {
-    '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' }, prompt_labels: { decide: '도구 고르기' } }] }),
+    '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' }, prompt_labels: { decide: '도구 고르기' }, web_allowed: webAllowed }] }),
     '/rags': () => ({ body: RAGS }),
     '/samples': () => ({ body: [{ id: 's1', kind: '단순', text: '예시 질문이에요?' }] }),
     '/documents': () => ({ body: DOCS }),
@@ -258,6 +260,54 @@ describe('지시문의 판', () => {
     // 전체 선택은 RAG마다 기본 판 하나씩이라 5개다
     await user.click(screen.getByLabelText('전체 선택'))
     expect(screen.getAllByRole('checkbox').filter((c) => (c as HTMLInputElement).checked)).toHaveLength(1 + 6)
+  })
+})
+
+describe('웹 검색 스위치', () => {
+  const found = (b: any) => ({ body: { ...answer(b.rag_id, b.question), web_searches: b.web ? 1 : 0,
+    evidence: b.web ? [{ kind: 'web', query: '검색어', text: EVIL, sources: [{ title: '신문', url: 'https://a.example' }, { title: '나쁜 링크', url: 'javascript:alert(1)' }] }] : [] } })
+
+  it('처음에는 꺼져 있고, 켠 뒤에만 웹을 쓴다', async () => {
+    handlers['/ask'] = found
+    const user = await open('rag/new_one')
+    const box = screen.getByRole('switch', { name: '웹 검색' }) as HTMLInputElement
+    expect(box.checked).toBe(false)
+    expect(screen.getByText('예상 LLM 호출 2~6번')).toBeTruthy()
+    await type(user, '질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('new_one의 답')
+    expect(screen.queryByText('웹 1번 사용')).toBeNull()
+    await user.click(box)
+    expect(screen.getByText('예상 LLM 호출 2~8번')).toBeTruthy()
+    await user.click(button('질문하기'))
+    expect(await screen.findByText('웹 1번 사용')).toBeTruthy()
+    expect(asks().map((c) => c.body.web)).toEqual([false, true])
+    expect(screen.getByText(EVIL)).toBeTruthy()
+    expect(screen.getByRole('link', { name: '신문 ↗' }).getAttribute('rel')).toBe('noopener noreferrer')
+    expect(screen.queryByText(/나쁜 링크/)).toBeNull()
+  })
+
+  it('비교에서는 웹을 쓸 수 있는 RAG에만 켜진다', async () => {
+    const user = await open('compare')
+    await type(user, '질문')
+    expect(screen.queryByRole('switch')).toBeNull()
+    await user.click(screen.getByLabelText('새 방식 · 1판 기존'))
+    await user.click(screen.getByRole('switch', { name: '웹 검색' }))
+    await user.click(button('비교하기'))
+    expect(screen.getByRole('dialog').textContent).toContain('3~10번 불러요. 이 가운데 웹 검색이 최대 2번')
+    await user.click(button('비교 실행'))
+    await screen.findByText('new_one의 답')
+    expect(Object.fromEntries(asks().map((c) => [c.body.rag_id, c.body.web]))).toEqual({ naive: false, graph: false, new_one: true })
+  })
+
+  it('허용하지 않은 자료에는 스위치가 없다', async () => {
+    webAllowed = false
+    const user = await open('rag/new_one')
+    expect(screen.queryByRole('switch')).toBeNull()
+    await type(user, '질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('new_one의 답')
+    expect(asks()[0]!.body.web).toBe(false)
   })
 })
 

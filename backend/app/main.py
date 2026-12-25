@@ -45,12 +45,13 @@ def load_movies() -> Library:
     if not source.exists():
         raise SystemExit("data/source/movies가 없습니다. docs/05-data-model.md를 보고 데이터를 받아 주세요.")
     key = os.environ.get("OPENAI_API_KEY", "").strip()
-    chat = embedder = None
+    chat = embedder = web = None
     if key:
         from app.adapters.openai_client import OpenAIChat, OpenAIEmbedder
-        chat, embedder = OpenAIChat(key), OpenAIEmbedder(key)
+        from app.adapters.openai_web import OpenAIWebSearch
+        chat, embedder, web = OpenAIChat(key), OpenAIEmbedder(key), OpenAIWebSearch(key)
     return Library("movies", "한국 영화 위키백과", load_documents(source), load_questions(source),
-                   load_triples(settings.triples_path("movies")), settings.index_dir("movies"), chat, embedder)
+                   load_triples(settings.triples_path("movies")), settings.index_dir("movies"), chat, embedder, web)
 
 
 def main() -> None:

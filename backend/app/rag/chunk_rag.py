@@ -10,7 +10,7 @@ from time import perf_counter
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, RagResult, Step
-from app.domain.ports import ChatModel
+from app.domain.ports import ChatModel, WebSearch
 from app.rag.answering import answer, chunk_context
 from app.rag.metered import MeteredChat
 
@@ -35,7 +35,7 @@ class ChunkRag(ABC):
         c = self._chunks[i]
         return ChunkEvidence(c.title, c.text, rank, note, highlight, extra)
 
-    def run(self, question: str, version: str | None = None) -> RagResult:
+    def run(self, question: str, version: str | None = None, web: WebSearch | None = None) -> RagResult:
         start = perf_counter()
         chat = MeteredChat(self._chat)
         evidence, steps = self.find(question, chat, self.info.texts(version))

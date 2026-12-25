@@ -7,7 +7,7 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from app.domain.models import LlmReply, RagInfo, RagResult
+from app.domain.models import LlmReply, RagInfo, RagResult, WebReply
 
 
 class LlmError(Exception):
@@ -32,9 +32,13 @@ class Embedder(Protocol):
     def embed_query(self, text: str) -> list[float]: ...
 
 
+class WebSearch(Protocol):
+    def search(self, query: str) -> WebReply: ...
+
+
 class Rag(Protocol):
     info: RagInfo
 
-    def run(self, question: str, version: str | None = None) -> RagResult:
-        """version은 지시문의 판. 판이 없는 RAG는 쓰지 않는다."""
+    def run(self, question: str, version: str | None = None, web: WebSearch | None = None) -> RagResult:
+        """version은 지시문의 판, web은 웹 검색을 켰을 때만 준다. 필요 없는 RAG는 둘 다 쓰지 않는다."""
         ...

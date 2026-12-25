@@ -12,9 +12,9 @@ from app.adapters.vector_files import load_vectors, save_vectors
 from app.assembly import build_rags
 from app.config import settings
 from app.domain.models import Document, Question, Triple
-from app.domain.ports import ChatModel, Embedder, Rag
+from app.domain.ports import ChatModel, Embedder, Rag, WebSearch
+from app.rag.content_check import scan_documents
 from app.retrieval.corpus import Corpus
-from app.services.content_scan import scan_documents
 
 # 벡터 묶음 이름 → 화면에 보여 줄 이름. 파일 이름은 <이름>_vectors
 VECTOR_LABELS = {"chunk": "청크", "child": "작은 조각"}
@@ -34,13 +34,16 @@ class IndexBusy(Exception):
 
 class Library:
     def __init__(self, dataset_id: str, name: str, documents: Sequence[Document], questions: Sequence[Question],
-                 triples: Sequence[Triple], index_dir: Path, chat: ChatModel | None, embedder: Embedder | None):
+                 triples: Sequence[Triple], index_dir: Path, chat: ChatModel | None, embedder: Embedder | None,
+                 web: WebSearch | None = None):
+        """web은 웹 검색을 허용하는 자료에만 준다. eple의 프로젝트 문서처럼 밖으로 나가면 안 되는 자료에는 주지 않는다."""
         self.dataset_id, self.name = dataset_id, name
         self.documents, self.questions = list(documents), list(questions)
         self.findings = scan_documents(documents)
         self._corpus = Corpus.build(documents, triples)
         self._index_dir = index_dir
         self._chat, self._embedder = chat, embedder
+        self.web = web
         self._lock = Lock()
         self._rags: dict[str, Rag] = {}
         self._vectors = {}

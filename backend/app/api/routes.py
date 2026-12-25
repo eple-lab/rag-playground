@@ -111,14 +111,14 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
     def datasets():
         return [{"id": x.dataset_id, "name": x.name, "document_count": len(x.documents),
                  "type_labels": TYPE_LABELS, "relation_labels": RELATION_LABELS,
-                 "prompt_labels": ROLE_LABELS} for x in libraries.values()]
+                 "prompt_labels": ROLE_LABELS, "web_allowed": x.web is not None} for x in libraries.values()]
 
     @api.get("/status")
     def status(dataset_id: ShortName = "movies"):
         x = library(dataset_id)
         return {"dataset_id": x.dataset_id, "api_key_ready": x.api_key_ready, "index_building": x.index_building,
                 "vectors": x.vectors,
-                "findings": [{"source": s, "kind": k, "snippet": t} for s, k, t in x.findings]}
+                "findings": [asdict(f) for f in x.findings]}
 
     @api.get("/rags")
     def rags():
@@ -136,8 +136,11 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
             raise ApiError("invalid_input", "없는 RAG예요.")
         if body.prompt_version and body.prompt_version not in {v.id for v in info.prompt_versions}:
             raise ApiError("invalid_input", "없는 지시문 판이에요.")
-        r = asker.ask(library(body.dataset_id), body.rag_id, body.question,
-                      str(body.compare_id) if body.compare_id else None, body.prompt_version)
+        x = library(body.dataset_id)
+        if body.web and (x.web is None and x.api_key_ready or not info.max_web_searches):
+            raise ApiError("invalid_input", "이 자료나 RAG에서는 웹 검색을 쓸 수 없어요.")
+        r = asker.ask(x, body.rag_id, body.question,
+                      str(body.compare_id) if body.compare_id else None, body.prompt_version, body.web)
         r["tokens"] = {"input": r.pop("input_tokens"), "output": r.pop("output_tokens")}
         return r
 

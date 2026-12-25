@@ -41,8 +41,8 @@ export const api = {
   samples: () => call<Sample[]>('/samples'),
   documents: () => call<DocumentRow[]>('/documents'),
   document: (id: number) => call<DocumentDetail>(`/documents/${id}`),
-  ask: (ragId: string, question: string, version: string | null = null, compareId: string | null = null) =>
-    call<AskResult>('/ask', { rag_id: ragId, question, prompt_version: version, compare_id: compareId }),
+  ask: (ragId: string, question: string, o: { version?: string | null; compareId?: string | null; web?: boolean } = {}) =>
+    call<AskResult>('/ask', { rag_id: ragId, question, prompt_version: o.version ?? null, compare_id: o.compareId ?? null, web: o.web ?? false }),
   buildIndex: (names: string[]) => call<{ created: string[] }>('/index', { names }),
   logs: (f: { rag_id?: string; status?: string; page: number }) => call<LogPage>(`/logs${query(f)}`),
   log: (id: number) => call<LogDetail>(`/logs/${id}`),

@@ -35,12 +35,13 @@ class BrokenChat(FakeChat):
 
 
 class Server:
-    def __init__(self, tmp_path, chat="기본", docs=DOCS, embedder="기본"):
+    def __init__(self, tmp_path, chat="기본", docs=DOCS, embedder="기본", web=None):
         self.chat = FakeChat() if chat == "기본" else chat
         self.embedder = CountingEmbedder() if embedder == "기본" else embedder
         self.db = tmp_path / "log.db"
         self.index_dir = tmp_path / "index"
-        self.library = Library("movies", "시험", docs, QUESTIONS, TRIPLES, self.index_dir, self.chat, self.embedder)
+        self.library = Library("movies", "시험", docs, QUESTIONS, TRIPLES, self.index_dir, self.chat, self.embedder,
+                               web)
         self.http = TestClient(create_app([self.library], LogStore(self.db)), base_url="http://127.0.0.1",
                                raise_server_exceptions=False)
 
@@ -173,7 +174,7 @@ def test_t12_hidden_instruction_is_found_and_logged_once(tmp_path, text, kind):
 
 
 def test_t12_real_documents_have_no_false_alarm(documents):
-    from app.services.content_scan import scan_documents
+    from app.rag.content_check import scan_documents
     assert scan_documents(documents) == []
 
 

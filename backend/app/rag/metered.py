@@ -19,8 +19,11 @@ class MeteredChat:
     def complete(self, system: str, user: str) -> LlmReply:
         self.calls += 1
         reply = self._chat.complete(system, user)
-        if reply.input_tokens is not None:
-            self.input_tokens = (self.input_tokens or 0) + reply.input_tokens
-        if reply.output_tokens is not None:
-            self.output_tokens = (self.output_tokens or 0) + reply.output_tokens
+        self.add_tokens(reply.input_tokens, reply.output_tokens)
         return reply
+
+    def add_tokens(self, read: int | None, written: int | None) -> None:
+        if read is not None:
+            self.input_tokens = (self.input_tokens or 0) + read
+        if written is not None:
+            self.output_tokens = (self.output_tokens or 0) + written

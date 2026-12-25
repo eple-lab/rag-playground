@@ -16,6 +16,7 @@ import uvicorn
 from app.adapters.log_store import LogStore
 from app.adapters.movie_files import load_documents, load_questions, load_triples
 from app.config import settings
+from app.domain.models import WebReply, WebSource
 from app.domain.ports import LlmError
 from app.main import create_app
 from app.services.library import Library
@@ -26,6 +27,8 @@ def _next_tool(user: str) -> str:
     plan = {5: ("graph_search", "기생충"), 4: ("graph_search", "송강호"), 3: ("read_document", "송강호"), 2: ("finish", "")}
     left = next(n for n in (5, 4, 3, 2, 1) if f"남은 횟수: {n}" in user)
     tool, value = plan.get(left, ("finish", ""))
+    if left == 2 and "웹시험" in user:
+        tool, value = "web_search", "기생충 배우 최근 작품"
     return json.dumps({"reason": "시험용 이유", "tool": tool, "input": value}, ensure_ascii=False)
 
 
@@ -57,11 +60,20 @@ class ScreenChat(FakeChat):
         return super().complete(system, user)
 
 
+class ScreenWeb:
+    """웹에 나가지 않는 가짜 웹 검색."""
+
+    def search(self, query):
+        time.sleep(0.6)
+        return WebReply(f"[가짜 웹 결과] {query}에 대한 시험용 글이에요. <script>window.hacked = 1</script>".replace("<script>", "‹script›"),
+                        (WebSource("시험용 출처", "https://example.com/movie"),), 100, 20)
+
+
 def main() -> None:
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="rag-fake-"))
     source = settings.source_dir("movies")
     library = Library("movies", "한국 영화 위키백과", load_documents(source), load_questions(source),
-                      load_triples(settings.triples_path("movies")), folder / "index", ScreenChat(), FakeEmbedder())
+                      load_triples(settings.triples_path("movies")), folder / "index", ScreenChat(), FakeEmbedder(), ScreenWeb())
     uvicorn.run(create_app([library], LogStore(folder / "log.db")), host=settings.HOST, port=settings.PORT)
 
 

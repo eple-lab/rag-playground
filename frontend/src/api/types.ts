@@ -18,6 +18,7 @@ export interface Rag {
   needs_vectors: string[]
   prompt_versions: PromptVersion[]
   default_version: string | null
+  max_web_searches: number
 }
 
 export interface Dataset {
@@ -27,16 +28,20 @@ export interface Dataset {
   type_labels: Record<string, string>
   relation_labels: Record<string, string>
   prompt_labels: Record<string, string>
+  /** 이 자료에서 웹 검색을 켤 수 있는지 */
+  web_allowed: boolean
 }
 
 /** 임베딩해 둔 글 묶음. chunk는 청크, child는 작은 조각이다 */
 export interface VectorSet { name: string; label: string; count: number; ready: boolean }
 
+export interface Finding { source: string; kind: string; snippet: string }
+
 export interface ServerStatus {
   api_key_ready: boolean
   index_building: boolean
   vectors: VectorSet[]
-  findings: { source: string; kind: string; snippet: string }[]
+  findings: Finding[]
 }
 
 export interface Sample { id: string; kind: string; text: string }
@@ -45,7 +50,8 @@ export interface DocumentDetail extends Omit<DocumentRow, 'intro'> { text: strin
 
 export interface ChunkEvidence { kind: 'chunk'; title: string; text: string; rank: number; note: string; highlight: string }
 export interface TripleEvidence { kind: 'triple'; head: string; relation: string; tail: string; sources: string[] }
-export type Evidence = ChunkEvidence | TripleEvidence
+export interface WebEvidence { kind: 'web'; query: string; text: string; sources: { title: string; url: string }[] }
+export type Evidence = ChunkEvidence | TripleEvidence | WebEvidence
 export interface Candidate { title: string; score: number; paths: string[] }
 export interface Step { name: string; title: string; detail: string }
 
@@ -62,6 +68,8 @@ export interface AskResult {
   elapsed_ms: number
   llm_calls: number
   tokens: { input: number | null; output: number | null }
+  web_searches: number
+  findings: Finding[]
   limit_reached: boolean
 }
 
@@ -71,6 +79,7 @@ export interface LogRow {
   compare_id: string | null
   rag_id: string
   prompt_version: string | null
+  web_searches: number | null
   question: string
   status: AskStatus
   elapsed_ms: number

@@ -9,14 +9,15 @@
 from time import perf_counter
 
 from app.domain.models import RagInfo, RagResult, Step
-from app.domain.ports import ChatModel
-from app.rag.agent_tools import AgentTools, Found
+from app.domain.ports import ChatModel, WebSearch
+from app.rag.agent_tools import AgentTools, Found, web_tool
 from app.rag.answering import answer
 from app.rag.chunk_rag import ms_since
 from app.rag.llm_json import read_json, short_text
 from app.rag.metered import MeteredChat
 from app.rag.prompt_versions import AGENTIC
 from app.rag.prompts import SAFETY_RULES, wrap_external
+from app.rag.web_session import WebSession
 
 MAX_DECISIONS = 5
 FINISH = "finish"
@@ -25,17 +26,19 @@ FINISH = "finish"
 class AgenticRag:
     info = RagInfo(id="agentic", name="Agentic", group="스스로 판단", summary="어떤 도구로 무엇을 찾을지 스스로 정해요.",
                    min_llm_calls=3, max_llm_calls=MAX_DECISIONS + 1, needs_vectors=("chunk",),
-                   prompt_versions=AGENTIC, default_version="v2")
+                   prompt_versions=AGENTIC, default_version="v2", max_web_searches=2)
 
     def __init__(self, tools: AgentTools, chat: ChatModel):
         self._tools = tools.all
         self._chat = chat
-        self._listing = "\n".join(f"- {name}: {t.description}" for name, t in self._tools.items())
 
-    def run(self, question: str, version: str | None = None) -> RagResult:
-        prompt = self.info.texts(version)["decide"].replace("{도구}", self._listing) + f"\n\n{SAFETY_RULES}"
+    def run(self, question: str, version: str | None = None, web: WebSearch | None = None) -> RagResult:
         start = perf_counter()
         chat = MeteredChat(self._chat)
+        session = WebSession(web, self.info.max_web_searches, chat)
+        tools = {**self._tools, "web_search": web_tool(session)} if web else self._tools
+        listing = "\n".join(f"- {name}: {t.description}" for name, t in tools.items())
+        prompt = self.info.texts(version)["decide"].replace("{도구}", listing) + f"\n\n{SAFETY_RULES}"
         found = Found()
         steps: list[Step] = []
         results: list[str] = []
@@ -52,7 +55,7 @@ class AgenticRag:
                     break
                 # 찾아보지도 않고 끝내려 하거나 답을 읽을 수 없으면, 질문 그대로 한 번은 찾는다
                 name, value, reason = "vector_search", question, "아직 찾은 것이 없어 질문 그대로 찾아요"
-            tool = self._tools.get(name)
+            tool = tools.get(name)
             if tool is None:
                 results.append(f"({name}) 없는 도구다")
                 steps.append(Step("tool_error", "없는 도구", f"“{name}”은 실행하지 않았어요"))
@@ -74,4 +77,5 @@ class AgenticRag:
         steps.append(Step("synthesize", "답변 쓰기", chat.model))
         return RagResult(answer=reply.text, status="ok", evidence=found.evidence, steps=steps, context=context,
                          llm_calls=chat.calls, search_ms=search_ms, elapsed_ms=ms_since(start),
-                         input_tokens=chat.input_tokens, output_tokens=chat.output_tokens, limit_reached=not finished)
+                         input_tokens=chat.input_tokens, output_tokens=chat.output_tokens, limit_reached=not finished,
+                         web_searches=session.count, findings=session.findings)

@@ -12,7 +12,8 @@ import { blockedReason, seconds, times, variants, type Variant } from '../../app
 import { Dialog } from '../../components/Dialog'
 import { IndexButton } from '../../components/IndexButton'
 import { QuestionBar } from '../../components/QuestionBar'
-import { LimitNotice, Meta, SourceTags } from '../../components/Result'
+import { WebSwitch } from '../../components/WebSwitch'
+import { FindingNotice, LimitNotice, Meta, SourceTags, WebTag } from '../../components/Result'
 
 const SIDE_BY_SIDE = 4
 
@@ -30,10 +31,12 @@ interface Props {
   setPicks: (ids: Set<string>) => void
   state: CompareState | null
   setState: Dispatch<SetStateAction<CompareState | null>>
+  web: boolean
+  setWeb: (on: boolean) => void
 }
 
-export function ComparePage({ question, setQuestion, picks, setPicks, state, setState }: Props) {
-  const { rags, status } = useApp()
+export function ComparePage({ question, setQuestion, picks, setPicks, state, setState, web, setWeb }: Props) {
+  const { rags, status, dataset } = useApp()
   const [asking, setAsking] = useState(false)
   const out = useRef<HTMLDivElement>(null)
   const options = variants(rags)
@@ -44,6 +47,10 @@ export function ComparePage({ question, setQuestion, picks, setPicks, state, set
   const busy = state?.cells.some((c) => c.state === 'wait') ?? false
   const min = chosen.reduce((n, r) => n + r.rag.min_llm_calls, 0)
   const max = chosen.reduce((n, r) => n + r.rag.max_llm_calls, 0)
+  // 웹 검색은 쓸 수 있는 RAG에만 켜진다. 나머지는 그대로 자료만 본다
+  const canWeb = dataset.web_allowed && chosen.some((r) => r.rag.max_web_searches > 0)
+  const webOf = (r: Variant) => dataset.web_allowed && web && r.rag.max_web_searches > 0
+  const maxWeb = chosen.reduce((n, r) => n + (webOf(r) ? r.rag.max_web_searches : 0), 0)
   const waiting = chosen.filter((r) => blockedReason(r.rag, status))
   const blocked = !status.api_key_ready ? 'API 키가 없어요'
     : chosen.length < 2 ? '2개 이상 골라 주세요'
@@ -55,7 +62,7 @@ export function ComparePage({ question, setQuestion, picks, setPicks, state, set
     setState({ question: text, cells: chosen.map((r) => ({ key: r.key, state: 'wait' })) })
     const put = (cell: Cell) => setState((s) => s && { ...s, cells: s.cells.map((c) => (c.key === cell.key ? cell : c)) })
     for (const r of chosen) {
-      api.ask(r.rag.id, text, r.version, compareId).then(
+      api.ask(r.rag.id, text, { version: r.version, compareId, web: webOf(r) }).then(
         (result) => put({ key: r.key, state: 'ok', result }),
         (e) => put({ key: r.key, state: 'fail', message: messageOf(e), logId: e instanceof ApiError ? e.logId : null }),
       )
@@ -72,9 +79,10 @@ export function ComparePage({ question, setQuestion, picks, setPicks, state, set
     <>
       <section className="ask">
         <QuestionBar question={question} setQuestion={setQuestion} label="비교하기" busy={busy} blocked={blocked}
-          minCalls={min} maxCalls={max} onRun={() => setAsking(true)}>
+          minCalls={min} maxCalls={max + maxWeb} onRun={() => setAsking(true)}>
           <IndexButton rags={chosen.map((v) => v.rag)} />
         </QuestionBar>
+        {canWeb && <WebSwitch on={web} setOn={setWeb} max={chosen.reduce((n, r) => n + r.rag.max_web_searches, 0)} note="Self/Corrective와 Agentic에만 적용돼요." />}
         <div className="picks" role="group" aria-label="비교할 RAG">
           <label className="pick"><input type="checkbox" checked={all}
             onChange={() => setPicks(new Set(all ? [] : [...picks, ...defaults.map((v) => v.key)]))} /><b>전체 선택</b></label>
@@ -92,7 +100,7 @@ export function ComparePage({ question, setQuestion, picks, setPicks, state, set
         <Dialog title="이대로 비교할까요?" onClose={() => setAsking(false)} confirm={{ label: '비교 실행', run: start }}>
           <p>{question.trim()}</p>
           <div className="picks">{chosen.map((r) => <span key={r.key} className="tag ac">{r.label} {times(r.rag.min_llm_calls, r.rag.max_llm_calls)}</span>)}</div>
-          <p>OpenAI LLM을 <span className="big num">{times(min, max)}</span> 불러요.</p>
+          <p>OpenAI LLM을 <span className="big num">{times(min, max + maxWeb)}</span> 불러요.{maxWeb > 0 && ` 이 가운데 웹 검색이 최대 ${maxWeb}번이고, 검색어가 밖으로 나가요.`}</p>
         </Dialog>
       )}
     </>
@@ -109,7 +117,7 @@ function CellState({ cell }: { cell: Cell }) {
 function CellBody({ cell }: { cell: Cell }) {
   if (cell.state === 'wait') return <p className="meta">결과를 기다리고 있어요.</p>
   if (cell.state === 'fail') return <div className="answer">{cell.message}{cell.logId && ` 로그 ${cell.logId}번에 남겼어요.`}</div>
-  return <><div className="answer">{cell.result.answer}</div>{cell.result.limit_reached && <LimitNotice />}<SourceTags evidence={cell.result.evidence} /></>
+  return <><div className="answer">{cell.result.answer}</div><WebTag count={cell.result.web_searches} /><FindingNotice findings={cell.result.findings} />{cell.result.limit_reached && <LimitNotice />}<SourceTags evidence={cell.result.evidence} /></>
 }
 
 function Cards({ cells }: { cells: Cell[] }) {

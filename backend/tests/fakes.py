@@ -37,7 +37,8 @@ class FakeChat:
     def __init__(self, text="가짜 답변"):
         self.text = text
         self.calls: list[tuple[str, str]] = []
+        self.replies: list[str] = []   # 먼저 돌려줄 답. 다 쓰면 text를 돌려준다
 
     def complete(self, system, user):
         self.calls.append((system, user))
-        return LlmReply(text=self.text, input_tokens=10, output_tokens=5)
+        return LlmReply(text=self.replies.pop(0) if self.replies else self.text, input_tokens=10, output_tokens=5)

@@ -10,7 +10,7 @@ import type { LogDetail, LogPage } from '../../api/types'
 import { useApp } from '../../app/context'
 import { logTime, seconds, versionName } from '../../app/format'
 import { Dialog } from '../../components/Dialog'
-import { EvidenceView, LimitNotice, Meta, STATUS, StepList } from '../../components/Result'
+import { EvidenceView, LimitNotice, Meta, STATUS, StepList, WebTag } from '../../components/Result'
 
 export function LogsPage() {
   const { rags } = useApp()
@@ -86,7 +86,7 @@ export function LogsPage() {
                     <input type="checkbox" aria-label={`${l.id}번 고르기`} checked={picked.has(l.id)} onChange={() => toggle(l.id)} />
                   </td>
                   <td className="num" style={{ textAlign: 'left' }}>{logTime(l.created_at)}</td>
-                  <td className="who">{rags.find((r) => r.id === l.rag_id)?.name ?? l.rag_id}{l.prompt_version && <span className="tag" style={{ marginLeft: 6 }}>{versionName(rags.find((r) => r.id === l.rag_id), l.prompt_version) || l.prompt_version}</span>}{l.compare_id && <span className="tag ac" style={{ marginLeft: 6 }}>비교</span>}</td>
+                  <td className="who">{rags.find((r) => r.id === l.rag_id)?.name ?? l.rag_id}{l.prompt_version && <span className="tag" style={{ marginLeft: 6 }}>{versionName(rags.find((r) => r.id === l.rag_id), l.prompt_version) || l.prompt_version}</span>}<WebTag count={l.web_searches} />{l.compare_id && <span className="tag ac" style={{ marginLeft: 6 }}>비교</span>}</td>
                   <td><button className="link">{l.question}</button></td>
                   <td><span className={`tag ${STATUS[l.status][1]}`}>{STATUS[l.status][0]}</span></td>
                   <td className="num hide">{seconds(l.elapsed_ms)}</td>
@@ -133,6 +133,7 @@ function LogDialog({ id, onClose }: { id: number; onClose: () => void }) {
             <span className={`tag ${STATUS[log.status][1]}`}>{STATUS[log.status][0]}</span>
             <span>{rags.find((r) => r.id === log.rag_id)?.name ?? log.rag_id}</span>
             {log.prompt_version && <span className="tag">지시문 {versionName(rags.find((r) => r.id === log.rag_id), log.prompt_version) || log.prompt_version}</span>}
+            <WebTag count={log.web_searches} />
             <span className="num">{logTime(log.created_at)}</span>
             <Meta ms={log.elapsed_ms} calls={log.llm_calls} input={log.input_tokens} output={log.output_tokens} />
           </div>

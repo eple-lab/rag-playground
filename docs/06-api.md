@@ -44,7 +44,8 @@
   "tokens": {"input": 0, "output": 0}
 }
 ```
-- 청크를 쓰는 방식은 `evidence`에 `{"kind": "chunk", "title": "...", "text": "...", "rank": 1, "note": "유사도 0.48", "extra": {}}`를 담는다. `note`는 화면에 그대로 보여 줄 글이고, `highlight`는 청크 안에서 실제로 맞은 부분이다. `extra`에는 처음 순위나 맞은 자식 조각처럼 방식마다 다른 정보를 넣는다.
+- 청크를 쓰는 방식은 `evidence`에 `{"kind": "chunk", "title": "...", "text": "...", "rank": 1, "note": "유사도 0.48", "extra": {}}`를 담는다. `note`는 화면에 그대로 보여 줄 글이고, `highlight`는 청크 안에서 실제로 맞은 부분이다.
+- 웹에서 찾은 것은 `{"kind": "web", "query": "...", "text": "...", "sources": [{"title": "...", "url": "..."}]}`이다. `extra`에는 처음 순위나 맞은 자식 조각처럼 방식마다 다른 정보를 넣는다.
 - `candidates`는 GraphRAG만 채운다.
 - `steps`는 모든 방식이 채운다. 거친 순서대로 담는다.
 
@@ -58,6 +59,7 @@
 | `dataset_id` | `/api/datasets`에 있는 값만 |
 | `compare_id` | 비우거나 UUID |
 | `prompt_version` | 비우거나 그 RAG에 있는 판. 비우면 기본 판을 쓴다 |
+| `web` | `true`나 `false`. 비우면 `false`. 웹을 쓸 수 없는 RAG나 자료에서 `true`면 거절한다 |
 | 문서 `id` | 서버가 가진 목록의 번호만. 파일 경로는 받지 않는다 |
 | 삭제할 로그 | 1~100개의 번호 |
 

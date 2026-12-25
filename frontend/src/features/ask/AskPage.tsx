@@ -12,7 +12,8 @@ import { blockedReason, variantKey } from '../../app/format'
 import { IndexButton } from '../../components/IndexButton'
 import { PromptPicker } from '../../components/PromptPicker'
 import { QuestionBar } from '../../components/QuestionBar'
-import { EvidenceView, LimitNotice, Meta, StepList } from '../../components/Result'
+import { WebSwitch } from '../../components/WebSwitch'
+import { EvidenceView, FindingNotice, LimitNotice, Meta, StepList, WebTag } from '../../components/Result'
 
 export interface AskState { busy: boolean; result?: AskResult; error?: string; logId?: number | null }
 
@@ -24,10 +25,14 @@ interface Props {
   setState: (key: string, state: AskState) => void
   version: string | null
   setVersion: (version: string) => void
+  web: boolean
+  setWeb: (on: boolean) => void
 }
 
-export function AskPage({ rag, question, setQuestion, state, setState, version, setVersion }: Props) {
-  const { status } = useApp()
+export function AskPage({ rag, question, setQuestion, state, setState, version, setVersion, web, setWeb }: Props) {
+  const { status, dataset } = useApp()
+  const canWeb = dataset.web_allowed && rag.max_web_searches > 0
+  const useWeb = canWeb && web
   const out = useRef<HTMLDivElement>(null)
   const running = useRef(new Set<string>())
   const blocked = blockedReason(rag, status)
@@ -39,7 +44,7 @@ export function AskPage({ rag, question, setQuestion, state, setState, version, 
     running.current.add(key)
     setState(key, { busy: true })
     try {
-      setState(key, { busy: false, result: await api.ask(rag.id, question.trim(), version) })
+      setState(key, { busy: false, result: await api.ask(rag.id, question.trim(), { version, web: useWeb }) })
     } catch (e) {
       setState(key, { busy: false, error: messageOf(e), logId: e instanceof ApiError ? e.logId : null })
     } finally {
@@ -60,8 +65,9 @@ export function AskPage({ rag, question, setQuestion, state, setState, version, 
       <section className="ask">
         <p className="meta" style={{ fontSize: 14, color: 'var(--tx2)' }}>{rag.summary}</p>
         {version && <PromptPicker rag={rag} version={version} onPick={setVersion} />}
+        {canWeb && <WebSwitch on={web} setOn={setWeb} max={rag.max_web_searches} />}
         <QuestionBar question={question} setQuestion={setQuestion} label="질문하기" busy={state.busy} blocked={blocked}
-          minCalls={rag.min_llm_calls} maxCalls={rag.max_llm_calls} onRun={run}>
+          minCalls={rag.min_llm_calls} maxCalls={rag.max_llm_calls + (useWeb ? rag.max_web_searches : 0)} onRun={run}>
           <IndexButton rags={[rag]} />
         </QuestionBar>
       </section>
@@ -94,10 +100,11 @@ function Outcome({ state, blocked, name, question }: { state: AskState; blocked:
     <div className="cols">
       <div className="stack">
         <section className="card">
-          <div className="head"><h2>답변</h2><Meta ms={r.elapsed_ms} calls={r.llm_calls} input={r.tokens.input} output={r.tokens.output} /></div>
+          <div className="head"><h2>답변 <WebTag count={r.web_searches} /></h2><Meta ms={r.elapsed_ms} calls={r.llm_calls} input={r.tokens.input} output={r.tokens.output} /></div>
           {r.question !== question.trim() && <p className="asked">이 답변의 질문: {r.question}</p>}
           <div className="answer">{r.answer}</div>
           {r.status === 'no_evidence' && <p className="meta">질문에 필요한 근거를 찾지 못해 LLM을 부르지 않았어요. 오류가 아니에요.</p>}
+          <FindingNotice findings={r.findings} />
           {r.limit_reached && <LimitNotice />}
           {r.log_id === null && <p className="warn">이 결과는 로그에 저장하지 못했어요.</p>}
         </section>

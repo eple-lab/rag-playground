@@ -9,8 +9,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from app.config import settings
-from app.domain.models import Chunk, ChunkEvidence, Document, FactEvidence
+from app.domain.models import Chunk, ChunkEvidence, Document, FactEvidence, WebEvidence
 from app.rag.prompts import tidy
+from app.rag.web_session import WebSession, web_text
 from app.retrieval.bm25 import Bm25Search
 from app.retrieval.graph_search import GraphSearch
 from app.retrieval.movie_schema import RELATION_LABELS
@@ -26,11 +27,12 @@ class Found:
     """질문 하나를 푸는 동안 모은 근거. 질문마다 새로 만든다."""
     chunks: list[ChunkEvidence] = field(default_factory=list)
     facts: list[FactEvidence] = field(default_factory=list)
+    web: list[WebEvidence] = field(default_factory=list)
     seen_chunks: set[int] = field(default_factory=set)
 
     @property
     def evidence(self) -> list:
-        return [*self.chunks, *self.facts]
+        return [*self.chunks, *self.facts, *self.web]
 
 
 @dataclass(frozen=True)
@@ -98,3 +100,16 @@ class AgentTools:
         body = tidy(doc.text, MAX_OUTPUT_CHARS)
         found.chunks.append(ChunkEvidence(doc.title, body, len(found.chunks) + 1, "문서 읽기"))
         return f"[{doc.title}] {body}", f"{doc.title}의 앞 {len(body):,}자"
+
+
+def web_tool(session: WebSession) -> Tool:
+    """웹 검색을 켰을 때만 도구 목록에 더한다."""
+    def run(text: str, found: Found) -> tuple[str, str]:
+        result = session.search(text)
+        if result.evidence is None:
+            return result.shown, result.shown
+        found.web.append(result.evidence)
+        return web_text(result.evidence)[:MAX_OUTPUT_CHARS], result.shown
+
+    return Tool("웹에서 찾기", f"인터넷에서 찾는다. 위의 도구로 자료 안을 먼저 찾고, 자료에 없는 사실일 때만 쓴다. 최대 {session.left}번. "
+                "input: 짧은 검색어", run)

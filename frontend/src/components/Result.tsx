@@ -5,7 +5,7 @@
  * 이력: 2026-12-24 처음 만듦
  */
 import { useState } from 'react'
-import type { AskStatus, Candidate, ChunkEvidence, Evidence, Step, TripleEvidence } from '../api/types'
+import type { AskStatus, Candidate, ChunkEvidence, Evidence, Finding, Step, TripleEvidence, WebEvidence } from '../api/types'
 import { useApp } from '../app/context'
 import { findDocument, pathText, seconds } from '../app/format'
 
@@ -25,6 +25,16 @@ export function Meta({ ms, calls, input, output }: { ms: number; calls: number |
 
 export function LimitNotice() {
   return <p className="warn">정해 둔 횟수 안에 충분한 근거를 찾거나 확인하지 못했어요. 그때까지 모은 근거로 쓴 답이에요.</p>
+}
+
+/** 웹을 쓴 답은 자료만 본 답과 바로 비교할 수 없어서 늘 표시한다 */
+export function WebTag({ count }: { count: number | null }) {
+  return count ? <span className="tag warn">웹 {count}번 사용</span> : null
+}
+
+export function FindingNotice({ findings }: { findings: Finding[] }) {
+  if (!findings.length) return null
+  return <p className="banner" role="alert">웹 검색 결과에서 숨은 지시문으로 보이는 글을 찾아 버렸어요: {[...new Set(findings.map((f) => f.source))].join(', ')}</p>
 }
 
 export function StepList({ steps }: { steps: Step[] }) {
@@ -117,9 +127,31 @@ function Facts({ items }: { items: TripleEvidence[] }) {
   )
 }
 
+function WebPages({ items }: { items: WebEvidence[] }) {
+  return (
+    <section className="card">
+      <div className="head"><h2>웹에서 찾은 것</h2><small>자료 밖의 내용이에요</small></div>
+      {items.map((w, i) => (
+        <div className="web" key={i}>
+          <b>“{w.query}”</b>
+          <p className="doc">{w.text}</p>
+          <div className="srcs">
+            {w.sources.length === 0 && <span className="meta">출처 주소를 받지 못했어요.</span>}
+            {/* 서버가 http와 https만 보내지만, 링크로 만들기 전에 한 번 더 본다 */}
+            {w.sources.filter((s) => /^https?:\/\//.test(s.url)).map((s) => (
+              <a key={s.url} className="tag src" href={s.url} target="_blank" rel="noopener noreferrer">{s.title} ↗</a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export function EvidenceView({ evidence, candidates }: { evidence: Evidence[]; candidates: Candidate[] }) {
   const chunks = evidence.filter((e) => e.kind === 'chunk')
   const facts = evidence.filter((e) => e.kind === 'triple')
+  const web = evidence.filter((e) => e.kind === 'web')
   if (!evidence.length && !candidates.length) {
     return <section className="card empty"><p>찾은 근거가 없어요.</p></section>
   }
@@ -128,6 +160,7 @@ export function EvidenceView({ evidence, candidates }: { evidence: Evidence[]; c
       {candidates.length > 0 && <Candidates items={candidates} />}
       {facts.length > 0 && <Facts items={facts} />}
       {chunks.length > 0 && <Chunks items={chunks} />}
+      {web.length > 0 && <WebPages items={web} />}
     </>
   )
 }
@@ -135,7 +168,7 @@ export function EvidenceView({ evidence, candidates }: { evidence: Evidence[]; c
 /** 근거로 쓴 문서 이름. 비교 화면처럼 자리가 좁은 곳에서 쓴다 */
 export function SourceTags({ evidence }: { evidence: Evidence[] }) {
   const { openDocument } = useApp()
-  const names = [...new Set(evidence.flatMap((e) => (e.kind === 'chunk' ? [e.title] : e.sources.slice(0, 1))))]
+  const names = [...new Set(evidence.flatMap((e) => (e.kind === 'chunk' ? [e.title] : e.kind === 'triple' ? e.sources.slice(0, 1) : [])))]
   if (!names.length) return null
   return (
     <div className="srcs">

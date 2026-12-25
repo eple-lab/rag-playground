@@ -45,6 +45,7 @@ export function App() {
   const [question, setQuestion] = useState('')
   const [answers, setAnswers] = useState<Record<string, AskState>>({})
   const [picks, setPicks] = useState<Set<string>>(new Set(['naive', 'graph']))
+  const [web, setWeb] = useState(false)
   const [versions, setVersions] = useState<Record<string, string>>({})
   const [compare, setCompare] = useState<CompareState | null>(null)
   const [docTitle, setDocTitle] = useState<string | null>(null)
@@ -119,8 +120,8 @@ export function App() {
               </p>
             )}
             {page === 'rag' && rag && <AskPage rag={rag} question={question} setQuestion={setQuestion} state={answers[variantKey(rag.id, version)] ?? { busy: false }}
-              setState={setAnswer} version={version} setVersion={(v) => setVersions((s) => ({ ...s, [rag.id]: v }))} />}
-            {page === 'compare' && <ComparePage question={question} setQuestion={setQuestion} picks={picks} setPicks={setPicks} state={compare} setState={setCompare} />}
+              setState={setAnswer} version={version} setVersion={(v) => setVersions((s) => ({ ...s, [rag.id]: v }))} web={web} setWeb={setWeb} />}
+            {page === 'compare' && <ComparePage question={question} setQuestion={setQuestion} picks={picks} setPicks={setPicks} state={compare} setState={setCompare} web={web} setWeb={setWeb} />}
             {page === 'data' && <DocumentsPage />}
             {page === 'logs' && <LogsPage />}
             {docTitle !== null && <DocumentDialog key={docTitle} title={docTitle} onClose={() => setDocTitle(null)} />}

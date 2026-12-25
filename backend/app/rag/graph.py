@@ -10,7 +10,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.domain.models import Candidate, FactEvidence, LlmReply, RagInfo, RagResult, Step
-from app.domain.ports import ChatModel
+from app.domain.ports import ChatModel, WebSearch
 from app.rag.answering import answer
 from app.rag.chunk_rag import ms_since
 from app.retrieval.graph_search import GraphSearch, required_relations, route
@@ -117,7 +117,7 @@ class GraphRag:
         return {"reply": answer(self._chat, state["question"], state["context"]),
                 "steps": state["steps"] + [Step("synthesize", "답변 쓰기", self._chat.model)]}
 
-    def run(self, question: str, version: str | None = None) -> RagResult:
+    def run(self, question: str, version: str | None = None, web: WebSearch | None = None) -> RagResult:
         start = perf_counter()
         s = self._flow.invoke({"question": question, "started": start, "facts": [], "candidates": []})
         reply = s["reply"]
