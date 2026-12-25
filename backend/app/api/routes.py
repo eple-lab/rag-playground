@@ -15,12 +15,10 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.adapters.log_store import LogStore
-from app.api.schemas import MAX_ID, AskBody, DeleteLogsBody, IndexBody, KindName, ShortName, StatusName
-from app.assembly import RAG_INFOS
+from app.api.schemas import MAX_ID, AskBody, DeleteLogsBody, IndexBody, ShortName, StatusName
 from app.config import settings
 from app.domain.ports import LlmError
 from app.rag.prompt_versions import ROLE_LABELS
-from app.retrieval.movie_schema import RELATION_LABELS, TYPE_LABELS
 from app.services.ask import AskFailed, AskService
 from app.services.library import ApiKeyMissing, IndexBusy, IndexNotReady, Library
 
@@ -110,7 +108,8 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
     @api.get("/datasets")
     def datasets():
         return [{"id": x.dataset_id, "name": x.name, "document_count": len(x.documents),
-                 "type_labels": TYPE_LABELS, "relation_labels": RELATION_LABELS,
+                 "type_labels": x.profile.type_labels, "relation_labels": x.profile.relation_labels,
+                 "source_note": x.profile.source_note, "placeholder": x.profile.placeholder,
                  "prompt_labels": ROLE_LABELS, "web_allowed": x.web is not None} for x in libraries.values()]
 
     @api.get("/status")
@@ -118,11 +117,12 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
         x = library(dataset_id)
         return {"dataset_id": x.dataset_id, "api_key_ready": x.api_key_ready, "index_building": x.index_building,
                 "vectors": x.vectors,
-                "findings": [asdict(f) for f in x.findings]}
+                "findings": [asdict(f) for f in x.findings],
+                "skipped": [{"file": f, "kinds": k} for f, k in x.skipped]}
 
     @api.get("/rags")
-    def rags():
-        return [asdict(i) for i in RAG_INFOS]
+    def rags(dataset_id: ShortName = "movies"):
+        return [asdict(i) for i in library(dataset_id).infos]
 
     @api.get("/samples")
     def samples(dataset_id: ShortName = "movies"):
@@ -131,12 +131,12 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
 
     @api.post("/ask")
     def ask(body: AskBody):
-        info = next((i for i in RAG_INFOS if i.id == body.rag_id), None)
+        x = library(body.dataset_id)
+        info = next((i for i in x.infos if i.id == body.rag_id), None)
         if info is None:
-            raise ApiError("invalid_input", "없는 RAG예요.")
+            raise ApiError("invalid_input", "이 자료에는 없는 RAG예요.")
         if body.prompt_version and body.prompt_version not in {v.id for v in info.prompt_versions}:
             raise ApiError("invalid_input", "없는 지시문 판이에요.")
-        x = library(body.dataset_id)
         if body.web and (x.web is None and x.api_key_ready or not info.max_web_searches):
             raise ApiError("invalid_input", "이 자료나 RAG에서는 웹 검색을 쓸 수 없어요.")
         r = asker.ask(x, body.rag_id, body.question,
@@ -149,11 +149,14 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
         return {"created": library(body.dataset_id).build_index(body.names)}
 
     @api.get("/documents")
-    def documents(dataset_id: ShortName = "movies", type: KindName | None = None,
+    def documents(dataset_id: ShortName = "movies", type: ShortName | None = None,
                   q: Annotated[str, Query(max_length=100)] = ""):
+        x = library(dataset_id)
+        if type is not None and type not in x.profile.type_labels:
+            raise ApiError("invalid_input")
         word = q.strip().casefold()
         return [{"id": i, "title": d.title, "type": d.kind, "chars": len(d.text), "intro": _intro(d.text)}
-                for i, d in enumerate(library(dataset_id).documents, start=1)
+                for i, d in enumerate(x.documents, start=1)
                 if (type is None or d.kind == type) and word in d.title.casefold()]
 
     @api.get("/documents/{doc_id}")

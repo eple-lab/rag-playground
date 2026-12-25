@@ -15,7 +15,7 @@ def test_server_is_local_and_tracing_is_off(monkeypatch, tmp_path):
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
     monkeypatch.setattr(entry, "load_dotenv", lambda *a, **k: None)
-    monkeypatch.setattr(entry, "load_movies", lambda: None)
+    monkeypatch.setattr(entry, "load_libraries", lambda: [])
     monkeypatch.setattr(entry, "create_app", lambda libraries, logs: "app")
     monkeypatch.setattr(settings, "log_db_path", lambda: tmp_path / "log.db")
     monkeypatch.setattr(entry.uvicorn, "run", lambda app, **kw: started.update(kw))
@@ -26,4 +26,4 @@ def test_server_is_local_and_tracing_is_off(monkeypatch, tmp_path):
 
 def test_blank_key_means_no_key(monkeypatch, documents):
     monkeypatch.setenv("OPENAI_API_KEY", "   ")
-    assert entry.load_movies().api_key_ready is False
+    assert [x.api_key_ready for x in entry.load_libraries()] == [False, False]

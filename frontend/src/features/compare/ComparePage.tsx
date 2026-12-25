@@ -62,7 +62,7 @@ export function ComparePage({ question, setQuestion, picks, setPicks, state, set
     setState({ question: text, cells: chosen.map((r) => ({ key: r.key, state: 'wait' })) })
     const put = (cell: Cell) => setState((s) => s && { ...s, cells: s.cells.map((c) => (c.key === cell.key ? cell : c)) })
     for (const r of chosen) {
-      api.ask(r.rag.id, text, { version: r.version, compareId, web: webOf(r) }).then(
+      api.ask(dataset.id, r.rag.id, text, { version: r.version, compareId, web: webOf(r) }).then(
         (result) => put({ key: r.key, state: 'ok', result }),
         (e) => put({ key: r.key, state: 'fail', message: messageOf(e), logId: e instanceof ApiError ? e.logId : null }),
       )

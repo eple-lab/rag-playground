@@ -13,7 +13,7 @@ import { Dialog } from '../../components/Dialog'
 import { EvidenceView, LimitNotice, Meta, STATUS, StepList, WebTag } from '../../components/Result'
 
 export function LogsPage() {
-  const { rags } = useApp()
+  const { rags, dataset } = useApp()
   const [ragId, setRagId] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
@@ -26,14 +26,14 @@ export function LogsPage() {
 
   useEffect(() => {
     let alive = true
-    api.logs({ rag_id: ragId, status, page }).then((d) => {
+    api.logs({ dataset_id: dataset.id, rag_id: ragId, status, page }).then((d) => {
       if (!alive) return
       const last = Math.max(1, Math.ceil(d.total / d.page_size))
       if (page > last) setPage(last)   // 마지막 쪽을 다 지웠을 때
       else { setData(d); setError('') }
     }, (e) => { if (alive) setError(messageOf(e)) })
     return () => { alive = false }
-  }, [ragId, status, page, version])
+  }, [dataset.id, ragId, status, page, version])
 
   const reset = () => { setPicked(new Set()); setPage(1) }
   const remove = async () => {

@@ -18,6 +18,7 @@ from app.rag.metadata_filter import MetadataRag
 from app.rag.multi_query import MultiQueryRag
 from app.rag.naive import NaiveRag
 from app.rag.parent_child import ParentChildRag
+from app.rag.profile import MOVIES, Profile, ProfiledChat
 from app.rag.rerank import RerankRag
 from app.retrieval.bm25 import Bm25Search
 from app.retrieval.corpus import Corpus
@@ -31,18 +32,30 @@ RAG_INFOS: list[RagInfo] = [r.info for r in (NaiveRag, HybridRag, MultiQueryRag,
                                              RerankRag, CorrectiveRag, AgenticRag, GraphRag)]
 
 
-def build_rags(corpus: Corpus, vectors: Mapping[str, object], embedder: Embedder, chat: ChatModel) -> dict[str, Rag]:
+def infos_for(corpus: Corpus, profile: Profile) -> list[RagInfo]:
+    """이 자료에서 쓸 수 있는 RAG. 관계나 거르는 규칙이 없으면 그 RAG는 빠진다."""
+    missing = {name for name, there in (("graph", corpus.triples), ("metadata", profile.movie_metadata)) if not there}
+    return [profile.adapt_info(i) for i in RAG_INFOS if i.id not in missing]
+
+
+def build_rags(corpus: Corpus, vectors: Mapping[str, object], embedder: Embedder, chat: ChatModel,
+               profile: Profile = MOVIES) -> dict[str, Rag]:
     chunks = corpus.chunks
-    graph = GraphSearch(build_graph(normalize(corpus.triples)))
+    if profile.words:
+        chat = ProfiledChat(chat, profile)
+    graph = GraphSearch(build_graph(normalize(corpus.triples))) if corpus.triples else None
     rags: list[Rag] = []
     if "chunk" in vectors:
         v = VectorSearch(vectors["chunk"], embedder)
         bm25 = Bm25Search(chunks)
         rags += [NaiveRag(chunks, v, chat), HybridRag(chunks, bm25, v, chat), MultiQueryRag(chunks, v, chat),
-                 HydeRag(chunks, v, chat), MetadataRag(chunks, read_metadata(corpus.documents), v, chat),
+                 HydeRag(chunks, v, chat),
                  RerankRag(chunks, v, chat), CorrectiveRag(chunks, v, chat),
                  AgenticRag(AgentTools(corpus.documents, chunks, v, bm25, graph), chat)]
+        if profile.movie_metadata:
+            rags.append(MetadataRag(chunks, read_metadata(corpus.documents), v, chat))
     if "child" in vectors:
         rags.append(ParentChildRag(chunks, corpus.children, corpus.parent_of, VectorSearch(vectors["child"], embedder), chat))
-    rags.append(GraphRag(graph, chat))
+    if graph:
+        rags.append(GraphRag(graph, chat))
     return {r.info.id: r for r in rags}

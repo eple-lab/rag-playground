@@ -36,15 +36,16 @@ const query = (values: Record<string, string | number | undefined>) => {
 
 export const api = {
   datasets: () => call<Dataset[]>('/datasets'),
-  status: () => call<ServerStatus>('/status'),
-  rags: () => call<Rag[]>('/rags'),
-  samples: () => call<Sample[]>('/samples'),
-  documents: () => call<DocumentRow[]>('/documents'),
-  document: (id: number) => call<DocumentDetail>(`/documents/${id}`),
-  ask: (ragId: string, question: string, o: { version?: string | null; compareId?: string | null; web?: boolean } = {}) =>
-    call<AskResult>('/ask', { rag_id: ragId, question, prompt_version: o.version ?? null, compare_id: o.compareId ?? null, web: o.web ?? false }),
-  buildIndex: (names: string[]) => call<{ created: string[] }>('/index', { names }),
-  logs: (f: { rag_id?: string; status?: string; page: number }) => call<LogPage>(`/logs${query(f)}`),
+  // ds는 자료의 이름이다. 빠뜨리면 다른 자료를 부르게 되므로 늘 첫 값으로 받는다
+  status: (ds: string) => call<ServerStatus>(`/status${query({ dataset_id: ds })}`),
+  rags: (ds: string) => call<Rag[]>(`/rags${query({ dataset_id: ds })}`),
+  samples: (ds: string) => call<Sample[]>(`/samples${query({ dataset_id: ds })}`),
+  documents: (ds: string) => call<DocumentRow[]>(`/documents${query({ dataset_id: ds })}`),
+  document: (ds: string, id: number) => call<DocumentDetail>(`/documents/${id}${query({ dataset_id: ds })}`),
+  ask: (ds: string, ragId: string, question: string, o: { version?: string | null; compareId?: string | null; web?: boolean } = {}) =>
+    call<AskResult>('/ask', { dataset_id: ds, rag_id: ragId, question, prompt_version: o.version ?? null, compare_id: o.compareId ?? null, web: o.web ?? false }),
+  buildIndex: (ds: string, names: string[]) => call<{ created: string[] }>('/index', { dataset_id: ds, names }),
+  logs: (f: { dataset_id: string; rag_id?: string; status?: string; page: number }) => call<LogPage>(`/logs${query(f)}`),
   log: (id: number) => call<LogDetail>(`/logs/${id}`),
   deleteLogs: (ids: number[]) => call<{ deleted: number }>('/logs/delete', { ids }),
 }

@@ -26,7 +26,7 @@ export function DocumentsPage() {
             </button>
           ))}
         </div>
-        <span style={{ marginLeft: 'auto' }}>출처: 한국어 위키백과 · CC BY-SA</span>
+        <span style={{ marginLeft: 'auto' }}>{dataset.source_note}</span>
       </div>
       <section className="card tw">
         {rows.length === 0 ? <div className="empty">맞는 문서가 없어요. 다른 제목으로 찾아 보세요.</div> : (

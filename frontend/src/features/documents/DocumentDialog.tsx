@@ -21,9 +21,9 @@ export function DocumentDialog({ title, onClose }: { title: string; onClose: () 
   useEffect(() => {
     if (id === undefined) return
     let alive = true
-    api.document(id).then((d) => { if (alive) setDoc(d) }, (e) => { if (alive) setError(messageOf(e)) })
+    api.document(dataset.id, id).then((d) => { if (alive) setDoc(d) }, (e) => { if (alive) setError(messageOf(e)) })
     return () => { alive = false }
-  }, [id])
+  }, [dataset.id, id])
 
   return (
     <Dialog title={row?.title ?? title} wide onClose={onClose}>
@@ -32,7 +32,7 @@ export function DocumentDialog({ title, onClose }: { title: string; onClose: () 
         <div className="sub">
           <span className="tag">{dataset.type_labels[row.type] ?? row.type}</span>
           <span className="num">{row.chars.toLocaleString()}자</span>
-          <span>한국어 위키백과 · CC BY-SA</span>
+          <span>{dataset.source_note}</span>
         </div>
       )}
       {error && <p className="err" role="alert">{error}</p>}

@@ -44,16 +44,18 @@ class Tool:
 
 class AgentTools:
     def __init__(self, documents: Sequence[Document], chunks: Sequence[Chunk], vector: VectorSearch, bm25: Bm25Search,
-                 graph: GraphSearch):
+                 graph: GraphSearch | None):
         self._documents = {d.title: d for d in documents}
         self._chunks, self._vector, self._bm25, self._graph = chunks, vector, bm25, graph
         self.all: dict[str, Tool] = {
             "vector_search": Tool("뜻으로 찾기", "뜻이 가까운 글을 찾는다. input: 찾을 내용을 쓴 문장", self._by_meaning),
             "word_search": Tool("단어로 찾기", "낱말이 그대로 든 글을 찾는다. 이름이나 제목에 좋다. input: 낱말들", self._by_word),
-            "graph_search": Tool("관계 찾기", "이름 하나에 이어진 감독, 출연, 장르, 배경, 수상, 제작 관계를 본다. 개봉 연도는 없다. "
-                                 "input: 영화, 사람, 장르 등의 이름 하나", self._by_relation),
-            "read_document": Tool("문서 읽기", "문서 하나의 앞부분을 읽는다. input: 앞의 결과에 나온 문서 제목", self._read),
         }
+        # 관계 그래프가 없는 자료에는 이 도구를 보여 주지 않는다
+        if graph:
+            self.all["graph_search"] = Tool("관계 찾기", "이름 하나에 이어진 감독, 출연, 장르, 배경, 수상, 제작 관계를 본다. 개봉 연도는 없다. "
+                                            "input: 영화, 사람, 장르 등의 이름 하나", self._by_relation)
+        self.all["read_document"] = Tool("문서 읽기", "문서 하나의 앞부분을 읽는다. input: 앞의 결과에 나온 문서 제목", self._read)
 
     def _add_chunks(self, ranking: Sequence[int], label: str, found: Found) -> tuple[str, str]:
         # 이미 본 글은 빼서, 다시 찾을 때마다 새 글이 나오게 한다

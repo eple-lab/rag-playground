@@ -19,7 +19,7 @@ const EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</scri
 
 type Handler = (body: any) => { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }>
 const vectors = (ready: boolean) => [{ name: 'chunk', label: '청크', count: 700, ready }, { name: 'child', label: '작은 조각', count: 2000, ready: true }]
-let calls: { path: string; body: any }[]
+let calls: { path: string; body: any; url: string }[]
 let status: Record<string, unknown>
 let webAllowed = true
 let handlers: Record<string, Handler>
@@ -34,9 +34,9 @@ const asks = () => calls.filter((c) => c.path === '/ask')
 beforeEach(() => {
   calls = []
   webAllowed = true
-  status = { api_key_ready: true, index_building: false, findings: [], vectors: vectors(true) }
+  status = { api_key_ready: true, index_building: false, findings: [], skipped: [], vectors: vectors(true) }
   handlers = {
-    '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' }, prompt_labels: { decide: '도구 고르기' }, web_allowed: webAllowed }] }),
+    '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, source_note: '출처: 영화 자료', placeholder: '영화에 대해 물어보세요', type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' }, prompt_labels: { decide: '도구 고르기' }, web_allowed: webAllowed }] }),
     '/rags': () => ({ body: RAGS }),
     '/samples': () => ({ body: [{ id: 's1', kind: '단순', text: '예시 질문이에요?' }] }),
     '/documents': () => ({ body: DOCS }),
@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const path = url.replace('/api', '').split('?')[0]!
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
-    calls.push({ path, body })
+    calls.push({ path, body, url })
     const r = await handlers[path]!(body)
     return new Response(JSON.stringify(r.body), { status: r.status ?? 200 })
   })
@@ -188,7 +188,7 @@ describe('RAG 하나씩', () => {
     expect(calls.filter((c) => c.path === '/index')).toHaveLength(0)
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '색인 만들기' }))
     await waitFor(() => expect((button('질문하기') as HTMLButtonElement).disabled).toBe(false))
-    expect(calls.filter((c) => c.path === '/index').map((c) => c.body)).toEqual([{ names: ['chunk'] }])
+    expect(calls.filter((c) => c.path === '/index').map((c) => c.body)).toEqual([{ dataset_id: 'movies', names: ['chunk'] }])
   })
 
   it('키가 없으면 모든 실행을 막는다', async () => {
@@ -308,6 +308,53 @@ describe('웹 검색 스위치', () => {
     await user.click(button('질문하기'))
     await screen.findByText('new_one의 답')
     expect(asks()[0]!.body.web).toBe(false)
+  })
+})
+
+describe('자료 고르기', () => {
+  const two = () => ({ body: ['movies', 'docs'].map((id) => ({ id, name: id === 'docs' ? '프로젝트 문서' : '한국 영화', document_count: id === 'docs' ? 34 : 80,
+    source_note: `출처: ${id}`, placeholder: `${id}에 대해 물어보세요`, type_labels: {}, relation_labels: {}, prompt_labels: {}, web_allowed: false })) })
+
+  it('자료를 바꾸면 모든 요청이 그 자료로 가고, 앞의 답은 남지 않는다', async () => {
+    handlers['/datasets'] = two
+    const user = await open()
+    await type(user, '영화 질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('naive의 답')
+    await user.selectOptions(screen.getByLabelText('자료'), 'docs')
+    const box = await screen.findByPlaceholderText('docs에 대해 물어보세요') as HTMLTextAreaElement
+    expect(box.value).toBe('')
+    expect(screen.queryByText('naive의 답')).toBeNull()
+    calls = []
+    await type(user, '문서 질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('naive의 답')
+    await user.click(screen.getByRole('link', { name: '로그' }))
+    await waitFor(() => expect(calls.some((c) => c.path === '/logs')).toBe(true))
+    expect(calls.map((c) => c.body?.dataset_id ?? new URL(c.url, 'http://x').searchParams.get('dataset_id'))).toEqual(calls.map(() => 'docs'))
+  })
+
+  it('앞 자료의 늦은 답이 새 자료에 나타나지 않는다', async () => {
+    handlers['/datasets'] = two
+    let finish = () => {}
+    handlers['/ask'] = (b) => new Promise((r) => { finish = () => r({ body: answer(b.rag_id, b.question) }) })
+    const user = await open()
+    await type(user, '영화 질문')
+    await user.click(button('질문하기'))
+    await user.selectOptions(screen.getByLabelText('자료'), 'docs')
+    await screen.findByPlaceholderText('docs에 대해 물어보세요')
+    finish()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByText('naive의 답')).toBeNull()
+  })
+
+  it('관계 그래프가 없는 자료에서도 비교가 2개로 시작하고, 뺀 문서를 알린다', async () => {
+    handlers['/datasets'] = two
+    handlers['/rags'] = () => ({ body: RAGS.filter((r) => r.id !== 'graph') })
+    status = { ...status, skipped: [{ file: 'docs/key.md', kinds: ['키'] }] }
+    await open('compare')
+    expect(screen.getAllByRole('checkbox').filter((c) => (c as HTMLInputElement).checked)).toHaveLength(2)
+    expect(screen.getByText(/문서 1건을 뺐어요: docs\/key.md \(키\)/)).toBeTruthy()
   })
 })
 

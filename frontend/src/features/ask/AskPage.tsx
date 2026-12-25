@@ -44,7 +44,7 @@ export function AskPage({ rag, question, setQuestion, state, setState, version, 
     running.current.add(key)
     setState(key, { busy: true })
     try {
-      setState(key, { busy: false, result: await api.ask(rag.id, question.trim(), { version, web: useWeb }) })
+      setState(key, { busy: false, result: await api.ask(dataset.id, rag.id, question.trim(), { version, web: useWeb }) })
     } catch (e) {
       setState(key, { busy: false, error: messageOf(e), logId: e instanceof ApiError ? e.logId : null })
     } finally {

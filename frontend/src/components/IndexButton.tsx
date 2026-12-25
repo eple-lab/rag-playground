@@ -24,7 +24,7 @@ export function IndexButton({ rags }: { rags: Rag[] }) {
     setBuilding(true)
     setError('')
     try {
-      await api.buildIndex(missing.map((v) => v.name))
+      await api.buildIndex(dataset.id, missing.map((v) => v.name))
     } catch (e) {
       setError(messageOf(e))
     }
@@ -38,8 +38,8 @@ export function IndexButton({ rags }: { rags: Rag[] }) {
       {error && <span className="err" role="alert">{error}</span>}
       {asking && (
         <Dialog title="색인을 만들까요?" onClose={() => setAsking(false)} confirm={{ label: '색인 만들기', run: build }}>
-          <p>문서 {dataset.document_count}건을 나눈 {missing.map((v) => `${v.label} ${v.count.toLocaleString()}개`).join(', ')}를 OpenAI로 보내 벡터로 바꿔요.</p>
-          <p className="meta">처음 한 번만 하면 돼요. 비용은 청크가 노트북 설명으로 1센트 안팎이고, 작은 조각도 글의 양이 비슷해 그 정도로 예상해요.</p>
+          <p>“{dataset.name}” 문서 {dataset.document_count}건을 나눈 {missing.map((v) => `${v.label} ${v.count.toLocaleString()}개`).join(', ')}를 OpenAI로 보내 벡터로 바꿔요.</p>
+          <p className="meta">처음 한 번만 하면 돼요. 비용은 영화 자료의 청크 700개가 노트북 설명으로 1센트 안팎이었어요. 문서 내용이 바뀌면 다시 만들어야 해요.</p>
         </Dialog>
       )}
     </>

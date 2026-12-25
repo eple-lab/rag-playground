@@ -7,6 +7,7 @@
 """
 import logging
 import os
+import subprocess
 from collections.abc import Sequence
 
 import uvicorn
@@ -17,8 +18,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.adapters.log_store import LogStore
 from app.adapters.movie_files import load_documents, load_questions, load_triples
+from app.adapters.project_docs import QUESTIONS, load_project_docs
 from app.api.routes import build_router, install_guards
 from app.config import settings
+from app.rag.profile import MOVIES, PROJECT_DOCS
 from app.services.ask import AskService
 from app.services.library import Library
 
@@ -40,7 +43,7 @@ def create_app(libraries: Sequence[Library], logs: LogStore) -> FastAPI:
     return app
 
 
-def load_movies() -> Library:
+def load_libraries() -> list[Library]:
     source = settings.source_dir("movies")
     if not source.exists():
         raise SystemExit("data/source/movies가 없습니다. docs/05-data-model.md를 보고 데이터를 받아 주세요.")
@@ -50,8 +53,17 @@ def load_movies() -> Library:
         from app.adapters.openai_client import OpenAIChat, OpenAIEmbedder
         from app.adapters.openai_web import OpenAIWebSearch
         chat, embedder, web = OpenAIChat(key), OpenAIEmbedder(key), OpenAIWebSearch(key)
-    return Library("movies", "한국 영화 위키백과", load_documents(source), load_questions(source),
+    movies = Library(MOVIES, load_documents(source), load_questions(source),
                    load_triples(settings.triples_path("movies")), settings.index_dir("movies"), chat, embedder, web)
+    try:
+        documents, skipped = load_project_docs(settings.REPO_DIR)
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError) as e:
+        log.warning("docs 자료를 읽지 못해 영화 자료만 씁니다: %s", type(e).__name__)
+        return [movies]
+    if skipped:
+        log.warning("개인정보로 보이는 것이 있어 문서 %d건을 뺐습니다", len(skipped))
+    # 웹 검색을 주지 않는다. 프로젝트 이야기가 검색어로 나가지 않게 하기 위해서다
+    return [movies, Library(PROJECT_DOCS, documents, QUESTIONS, [], settings.index_dir("docs"), chat, embedder, skipped=skipped)]
 
 
 def main() -> None:
@@ -61,7 +73,7 @@ def main() -> None:
     load_dotenv(settings.REPO_DIR / ".env", encoding="utf-8-sig")
     # LangChain이 질문과 답변을 외부 추적 서비스로 보내지 않게 한다
     os.environ["LANGSMITH_TRACING"] = os.environ["LANGCHAIN_TRACING_V2"] = "false"
-    app = create_app([load_movies()], LogStore(settings.log_db_path()))
+    app = create_app(load_libraries(), LogStore(settings.log_db_path()))
     uvicorn.run(app, host=settings.HOST, port=settings.PORT)
 
 

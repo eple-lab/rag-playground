@@ -14,6 +14,7 @@ from app.adapters.log_store import LogStore
 from app.domain.models import Document, Question, Triple
 from app.domain.ports import LlmError
 from app.main import create_app
+from app.rag.profile import MOVIES
 from app.services.library import Library
 from tests.fakes import FakeChat, FakeEmbedder
 
@@ -40,7 +41,7 @@ class Server:
         self.embedder = CountingEmbedder() if embedder == "기본" else embedder
         self.db = tmp_path / "log.db"
         self.index_dir = tmp_path / "index"
-        self.library = Library("movies", "시험", docs, QUESTIONS, TRIPLES, self.index_dir, self.chat, self.embedder,
+        self.library = Library(MOVIES, docs, QUESTIONS, TRIPLES, self.index_dir, self.chat, self.embedder,
                                web)
         self.http = TestClient(create_app([self.library], LogStore(self.db)), base_url="http://127.0.0.1",
                                raise_server_exceptions=False)

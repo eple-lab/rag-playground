@@ -15,10 +15,12 @@ import uvicorn
 
 from app.adapters.log_store import LogStore
 from app.adapters.movie_files import load_documents, load_questions, load_triples
+from app.adapters.project_docs import QUESTIONS, load_project_docs
 from app.config import settings
 from app.domain.models import WebReply, WebSource
 from app.domain.ports import LlmError
 from app.main import create_app
+from app.rag.profile import MOVIES, PROJECT_DOCS
 from app.services.library import Library
 from tests.fakes import FakeChat, FakeEmbedder
 
@@ -72,9 +74,11 @@ class ScreenWeb:
 def main() -> None:
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="rag-fake-"))
     source = settings.source_dir("movies")
-    library = Library("movies", "한국 영화 위키백과", load_documents(source), load_questions(source),
+    library = Library(MOVIES, load_documents(source), load_questions(source),
                       load_triples(settings.triples_path("movies")), folder / "index", ScreenChat(), FakeEmbedder(), ScreenWeb())
-    uvicorn.run(create_app([library], LogStore(folder / "log.db")), host=settings.HOST, port=settings.PORT)
+    documents, skipped = load_project_docs(settings.REPO_DIR)
+    docs = Library(PROJECT_DOCS, documents, QUESTIONS, [], folder / "index-docs", ScreenChat(), FakeEmbedder(), skipped=skipped)
+    uvicorn.run(create_app([library, docs], LogStore(folder / "log.db")), host=settings.HOST, port=settings.PORT)
 
 
 if __name__ == "__main__":

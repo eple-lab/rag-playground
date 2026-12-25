@@ -25,6 +25,8 @@ export interface Dataset {
   id: string
   name: string
   document_count: number
+  source_note: string
+  placeholder: string
   type_labels: Record<string, string>
   relation_labels: Record<string, string>
   prompt_labels: Record<string, string>
@@ -42,6 +44,8 @@ export interface ServerStatus {
   index_building: boolean
   vectors: VectorSet[]
   findings: Finding[]
+  /** 개인정보로 보이는 것이 있어 뺀 파일 */
+  skipped: { file: string; kinds: string[] }[]
 }
 
 export interface Sample { id: string; kind: string; text: string }

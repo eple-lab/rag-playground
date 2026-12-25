@@ -4,9 +4,9 @@
 
 | 방식 | 주소 | 하는 일 |
 | --- | --- | --- |
-| GET | `/api/status` | API 키가 있는지, 색인(`vectors`)마다 준비됐는지, 만드는 중인지, 문서에서 찾은 수상한 글 |
-| GET | `/api/rags` | RAG 목록: 이름, 묶음, 설명, 예상 LLM 호출 수(최소, 최대), 필요한 색인, 지시문의 판. 화면이 탭과 확인 팝업에 쓴다 |
-| GET | `/api/datasets` | 쓸 수 있는 자료 목록과 종류·관계의 한글 이름. 처음에는 `movies` 하나 |
+| GET | `/api/status` | API 키가 있는지, 색인(`vectors`)마다 준비됐는지, 만드는 중인지, 문서에서 찾은 수상한 글, 개인정보가 있어 뺀 파일(`skipped`) |
+| GET | `/api/rags` | 그 자료에서 쓸 수 있는 RAG 목록: 이름, 묶음, 설명, 예상 LLM 호출 수(최소, 최대), 필요한 색인, 지시문의 판. 화면이 탭과 확인 팝업에 쓴다 |
+| GET | `/api/datasets` | 쓸 수 있는 자료 목록과 종류·관계의 한글 이름. `movies`와 `docs` |
 | GET | `/api/samples` | 예시 질문 |
 | POST | `/api/ask` | RAG 하나로 질문 실행 |
 | POST | `/api/index` | 벡터 만들기. `names`에 `chunk`, `child` 중 필요한 것을 넣는다. 이미 있으면 건너뛴다 |

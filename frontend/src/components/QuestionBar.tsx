@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function QuestionBar({ question, setQuestion, label, busy, blocked, minCalls, maxCalls, onRun, children }: Props) {
-  const { samples, status } = useApp()
+  const { samples, status, dataset } = useApp()
   const [touched, setTouched] = useState(false)
   const error = questionError(question)
   const stopped = busy || blocked !== ''
@@ -34,7 +34,7 @@ export function QuestionBar({ question, setQuestion, label, busy, blocked, minCa
   return (
     <>
       <div className="row">
-        <textarea aria-label="질문" placeholder="영화에 대해 물어보세요" value={question}
+        <textarea aria-label="질문" placeholder={dataset.placeholder} value={question}
           onChange={(e) => { setQuestion(e.target.value); setTouched(true) }}
           onKeyDown={(e) => {
             // 한글을 조합하는 중의 Enter는 글자를 마치는 것이라 보내지 않는다
