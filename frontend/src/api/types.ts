@@ -35,7 +35,7 @@ export interface Dataset {
 }
 
 /** 임베딩해 둔 글 묶음. chunk는 청크, child는 작은 조각이다 */
-export interface VectorSet { name: string; label: string; count: number; ready: boolean }
+export interface VectorSet { name: string; label: string; count: number; ready: boolean; /** 새로 OpenAI로 보낼 글의 수. 나머지는 전에 만든 것을 다시 쓴다 */ to_send: number }
 
 export interface Finding { source: string; kind: string; snippet: string }
 

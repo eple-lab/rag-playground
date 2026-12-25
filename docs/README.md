@@ -18,6 +18,7 @@ PRD는 2026-12-24에 확정했고 계속 고쳐 나간다. 지금은 **RAG 10가
 | [09-open-questions.md](09-open-questions.md) | 아직 정하지 않은 것과 추천 | eple이 결정할 때 |
 | [10-rag-methods.md](10-rag-methods.md) | RAG 10가지의 흐름, 설정, 볼 것, 약한 곳 | RAG를 만들거나 결과를 읽을 때 |
 | [11-evaluation-log.md](11-evaluation-log.md) | 실제로 돌려 본 결과와 읽은 것 | 답변, 시간, 비용이 궁금할 때 |
+| [12-research-notes.md](12-research-notes.md) | 기록으로 말할 수 있는 것, eple의 가설과 시험 방법 | 다음에 무엇을 시험할지 정할 때 |
 | [decisions/](decisions/README.md) | 결정 기록 (한 결정에 한 파일) | 왜 이렇게 했는지 궁금할 때 |
 | [worklog.md](worklog.md) | 날짜별 한 일, 확인 못 한 것 | 작업을 이어받을 때 |
 

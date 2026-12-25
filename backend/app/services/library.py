@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from threading import Lock
 
-from app.adapters.vector_files import load_vectors, save_vectors
+from app.adapters.vector_files import fingerprint, load_vectors, reusable_vectors, save_vectors
 from app.assembly import build_rags, infos_for
 from app.config import settings
 from app.domain.models import Document, Question, Triple
@@ -54,7 +54,12 @@ class Library:
             found = load_vectors(index_dir, f"{name_}_vectors", self._corpus.pieces(name_), settings.EMBED_MODEL)
             if found is not None:
                 self._vectors[name_] = found
+        self._reusable = {n: set(reusable_vectors(index_dir, f"{n}_vectors", settings.EMBED_MODEL)) for n in VECTOR_LABELS if n not in self._vectors}
         self._assemble()
+
+    def _missing_texts(self, name: str, have) -> list[str]:
+        """새로 임베딩해야 할 글. 같은 글은 한 번만 보낸다."""
+        return list(dict.fromkeys(c.text for c in self._corpus.pieces(name) if fingerprint(c.text) not in have))
 
     def _assemble(self) -> None:
         if self.api_key_ready:
@@ -70,7 +75,8 @@ class Library:
 
     @property
     def vectors(self) -> list[dict]:
-        return [{"name": n, "label": label, "count": len(self._corpus.pieces(n)), "ready": n in self._vectors}
+        return [{"name": n, "label": label, "count": len(self._corpus.pieces(n)), "ready": n in self._vectors,
+                 "to_send": 0 if n in self._vectors else len(self._missing_texts(n, self._reusable[n]))}
                 for n, label in VECTOR_LABELS.items()]
 
     def rag(self, rag_id: str) -> Rag:
@@ -92,7 +98,11 @@ class Library:
                 if name not in names or name in self._vectors:
                     continue
                 pieces = self._corpus.pieces(name)
-                vectors = self._embedder.embed_documents([c.text for c in pieces])
+                known = reusable_vectors(self._index_dir, f"{name}_vectors", settings.EMBED_MODEL)
+                missing = self._missing_texts(name, known)
+                if missing:
+                    known |= zip(map(fingerprint, missing), self._embedder.embed_documents(missing))
+                vectors = [known[fingerprint(c.text)] for c in pieces]
                 save_vectors(self._index_dir, f"{name}_vectors", pieces, settings.EMBED_MODEL, vectors)
                 # 하나를 만들 때마다 쓸 수 있게 한다. 다음 것이 실패해도 앞의 것은 남는다
                 self._vectors = {**self._vectors, name: vectors}

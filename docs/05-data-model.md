@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | `data/index/<dataset_id>/chunk_vectors.npy` | 청크 벡터 | 문서, 청크 설정, 임베딩 모델이 바뀔 때 |
 | `data/index/<dataset_id>/child_vectors.npy` | 부모 문서 검색용 200자 조각 2,864개의 벡터 | 위와 같음 |
-| `data/index/<dataset_id>/<벡터 이름>.meta.json` | 모델 이름, 청크 수, 청크 내용의 SHA-256 | 벡터와 함께 |
+| `data/index/<dataset_id>/<벡터 이름>.meta.json` | 모델 이름, 청크 수, 청크 내용과 벡터 파일의 SHA-256, 글마다의 지문 | 벡터와 함께 |
 | `data/cache/original_*.json` | 원본 노트북의 결과. 테스트가 비교할 때 쓴다 | 노트북, 데이터, 라이브러리가 바뀌면 테스트가 알아서 |
 | `data/logs/playground.db` | 실행 로그 | 다시 만들지 않는다 |
 

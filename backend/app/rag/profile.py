@@ -4,11 +4,12 @@
 근거: docs/decisions/0020-project-docs.md, docs/decisions/0013-swappable-dataset.md
 이력: 2026-12-25 처음 만듦
 """
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 
 from app.domain.models import LlmReply, RagInfo
 from app.domain.ports import ChatModel
+from app.retrieval.bm25 import split_pieces, split_words
 from app.retrieval.movie_schema import RELATION_LABELS, TYPE_LABELS
 
 
@@ -24,6 +25,8 @@ class Profile:
     words: tuple[tuple[str, str], ...] = ()
     # 종류·연도·장르로 거르는 규칙이 이 자료에 맞는지
     movie_metadata: bool = False
+    # 단어 검색이 글을 나누는 방법. 영화는 원본 노트북과 비교해야 해서 원본대로 둔다
+    split: Callable[[str], list[str]] = split_words
 
     def adapt(self, prompt: str) -> str:
         for old, new in self.words:
@@ -55,6 +58,7 @@ MOVIES = Profile("movies", "한국 영화 위키백과", "출처: 한국어 위�
 PROJECT_DOCS = Profile(
     "docs", "rag-playground 문서", "출처: 이 저장소의 docs 폴더", "이 프로젝트에 대해 물어보세요",
     {"Decision": "결정", "Plan": "기획·설계", "Record": "기록"},
+    split=split_pieces,
     words=(
         ("너는 한국 영화 위키 에이전트다.", "너는 소프트웨어 프로젝트의 문서를 읽고 답하는 에이전트다."),
         ("근거에 없는 작품, 인물, 시상식 이름을 쓰지 마라.", "근거에 없는 결정, 이름, 숫자를 쓰지 마라."),

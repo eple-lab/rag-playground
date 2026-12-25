@@ -38,8 +38,8 @@ export function IndexButton({ rags }: { rags: Rag[] }) {
       {error && <span className="err" role="alert">{error}</span>}
       {asking && (
         <Dialog title="색인을 만들까요?" onClose={() => setAsking(false)} confirm={{ label: '색인 만들기', run: build }}>
-          <p>“{dataset.name}” 문서 {dataset.document_count}건을 나눈 {missing.map((v) => `${v.label} ${v.count.toLocaleString()}개`).join(', ')}를 OpenAI로 보내 벡터로 바꿔요.</p>
-          <p className="meta">처음 한 번만 하면 돼요. 비용은 영화 자료의 청크 700개가 노트북 설명으로 1센트 안팎이었어요. 문서 내용이 바뀌면 다시 만들어야 해요.</p>
+          <p>“{dataset.name}” 문서 {dataset.document_count}건을 나눈 {missing.map((v) => `${v.label} ${v.count.toLocaleString()}개`).join(', ')} 중 <b className="num">새로 보낼 것은 {missing.reduce((n, v) => n + v.to_send, 0).toLocaleString()}개</b>예요. OpenAI로 보내 벡터로 바꾸고, 나머지는 전에 만든 것을 다시 써요.</p>
+          <p className="meta">비용은 영화 자료의 청크 700개가 노트북 설명으로 1센트 안팎이었어요. 문서가 바뀌면 바뀐 글만 다시 보내면 돼요.</p>
         </Dialog>
       )}
     </>

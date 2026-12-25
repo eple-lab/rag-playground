@@ -18,7 +18,7 @@ const DOCS = [{ id: 1, title: '기생충 (영화)', type: 'Film', chars: 1200, i
 const EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>'
 
 type Handler = (body: any) => { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }>
-const vectors = (ready: boolean) => [{ name: 'chunk', label: '청크', count: 700, ready }, { name: 'child', label: '작은 조각', count: 2000, ready: true }]
+const vectors = (ready: boolean) => [{ name: 'chunk', label: '청크', count: 700, ready, to_send: ready ? 0 : 12 }, { name: 'child', label: '작은 조각', count: 2000, ready: true, to_send: 0 }]
 let calls: { path: string; body: any; url: string }[]
 let status: Record<string, unknown>
 let webAllowed = true
@@ -186,6 +186,7 @@ describe('RAG 하나씩', () => {
     expect((button('질문하기') as HTMLButtonElement).disabled).toBe(true)
     await user.click(button('색인 만들기'))
     expect(calls.filter((c) => c.path === '/index')).toHaveLength(0)
+    expect(screen.getByRole('dialog').textContent).toContain('새로 보낼 것은 12개')
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '색인 만들기' }))
     await waitFor(() => expect((button('질문하기') as HTMLButtonElement).disabled).toBe(false))
     expect(calls.filter((c) => c.path === '/index').map((c) => c.body)).toEqual([{ dataset_id: 'movies', names: ['chunk'] }])

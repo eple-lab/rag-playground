@@ -47,7 +47,7 @@ def build_rags(corpus: Corpus, vectors: Mapping[str, object], embedder: Embedder
     rags: list[Rag] = []
     if "chunk" in vectors:
         v = VectorSearch(vectors["chunk"], embedder)
-        bm25 = Bm25Search(chunks)
+        bm25 = Bm25Search(chunks, profile.split)
         rags += [NaiveRag(chunks, v, chat), HybridRag(chunks, bm25, v, chat), MultiQueryRag(chunks, v, chat),
                  HydeRag(chunks, v, chat),
                  RerankRag(chunks, v, chat), CorrectiveRag(chunks, v, chat),
