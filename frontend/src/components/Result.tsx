@@ -133,7 +133,7 @@ function WebPages({ items }: { items: WebEvidence[] }) {
       <div className="head"><h2>웹에서 찾은 것</h2><small>자료 밖의 내용이에요</small></div>
       {items.map((w, i) => (
         <div className="web" key={i}>
-          <b>“{w.query}”</b>
+          <b>“{w.query}”{w.searched_on && <span className="meta"> {w.searched_on}에 찾음</span>}</b>
           <p className="doc">{w.text}</p>
           <div className="srcs">
             {w.sources.length === 0 && <span className="meta">출처 주소를 받지 못했어요.</span>}

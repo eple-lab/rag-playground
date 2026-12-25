@@ -21,6 +21,9 @@ from app.rag.web_session import WebSession
 
 MAX_DECISIONS = 5
 FINISH = "finish"
+# 웹 검색을 켰는데 자료 안에서만 횟수를 다 쓰는 일이 있어, 끝나기 전에 한 번 알려 준다
+REMIND_AT = 2
+REMINDER = "웹 검색을 아직 쓰지 않았다. 자료 안에서 답을 찾지 못했으면 이번에 web_search를 써라. 이미 찾았으면 쓰지 않는다."
 
 
 class AgenticRag:
@@ -47,7 +50,8 @@ class AgenticRag:
 
         for left in range(MAX_DECISIONS, 0, -1):
             history = wrap_external("\n\n".join(results)) if results else "아직 없음"
-            raw = read_json(chat.complete(prompt, f"질문: {question}\n남은 횟수: {left}\n\n지금까지의 결과:\n{history}").text)
+            hint = f"\n{REMINDER}" if web and left == REMIND_AT and session.count == 0 else ""
+            raw = read_json(chat.complete(prompt, f"질문: {question}\n남은 횟수: {left}{hint}\n\n지금까지의 결과:\n{history}").text)
             name, value, reason = short_text(raw.get("tool")), short_text(raw.get("input")), short_text(raw.get("reason"))
             if name == FINISH or not name:
                 if found.evidence or done:

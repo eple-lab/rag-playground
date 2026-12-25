@@ -72,6 +72,7 @@ class WebReply:
     sources: tuple[WebSource, ...]
     input_tokens: int | None
     output_tokens: int | None
+    searched_on: str   # 찾은 날. 예: 2026-12-25
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,7 @@ class WebEvidence:
     query: str
     text: str
     sources: tuple[WebSource, ...]
+    searched_on: str
 
 
 @dataclass(frozen=True)
@@ -117,6 +119,7 @@ class PromptVersion:
     name: str
     note: str
     texts: dict[str, str]
+    based_on: str | None = None   # 어느 판을 고친 것인지. 화면에서 바뀐 줄을 찾는 데 쓴다
 
 
 @dataclass(frozen=True)

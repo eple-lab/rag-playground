@@ -6,13 +6,14 @@
 """
 import json
 import sqlite3
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 import pytest
 
 from app.adapters.log_store import LogStore
-from app.adapters.openai_web import OpenAIWebSearch
+from app.adapters.openai_web import KOREA, OpenAIWebSearch, today_in_korea
 from app.assembly import RAG_INFOS
 from app.config import settings
 from app.domain.models import WebEvidence, WebReply, WebSource
@@ -30,7 +31,7 @@ class FakeWeb:
         self.queries.append(query)
         if self.error:
             raise self.error
-        return WebReply(self.text, self.sources, 100, 20)
+        return WebReply(self.text, self.sources, 100, 20, "2026-12-25")
 
 
 def web_of(result):
@@ -74,7 +75,7 @@ def test_t29_corrective_searches_only_when_not_enough(corpus, vectors):
     result = rags["corrective"].run(Q, None, web)
     assert web.queries == ["검색어"] and names(result) == ["vector_search", "grade", "rewrite", "web_search", "grade", "synthesize", "check"]
     assert len(result.evidence) == 2 and len(web_of(result)) == 1 and result.llm_calls == 6
-    assert "[7] [웹 검색: 검색어]" in chat.calls[2][1] and "웹에서 찾은 사실" in chat.calls[3][1]
+    assert "[7] [웹 검색: 검색어] 찾은 날: 2026-12-25" in chat.calls[2][1] and "웹에서 찾은 사실" in chat.calls[3][1]
 
 
 @pytest.mark.parametrize("good, chunks, pages", [([1, 2], 2, 0), ([7], 0, 1), ([], 6, 1)])
@@ -151,7 +152,8 @@ def test_t32_switch_reaches_the_rag_and_the_log(tmp_path):
         assert saved["web_searches"] == int(on)
     assert len(web.queries) == 1
     assert body["evidence"][-1] == {"kind": "web", "query": "a", "text": "웹에서 찾은 사실",
-                                    "sources": [{"title": "어느 신문", "url": "https://news.example/1"}]}
+                                    "sources": [{"title": "어느 신문", "url": "https://news.example/1"}],
+                                    "searched_on": "2026-12-25"}
     assert [x["web_searches"] for x in server.logs()["items"]] == [1, 0]
     server.chat.replies = [use("web_search", "a"), use("finish"), "답"]
     assert server.ask(rag_id="agentic").json()["web_searches"] == 0   # 말하지 않으면 꺼진 것이다
@@ -241,3 +243,37 @@ def test_old_log_file_gets_the_web_column(tmp_path):
     db.commit()
     db.close()
     assert LogStore(tmp_path / "a.db").page(1, 5) == (0, [])
+
+
+# 첫 실제 실행에서 찾은 문제
+
+def test_search_knows_what_day_it_is(fake_responses):
+    fake_responses["body"] = reply_body("사실", [])
+    days = [date(2026, 12, 31), date(2027, 1, 1)]
+    web = OpenAIWebSearch("test-only", today=lambda: days.pop(0))
+    assert [web.search("q").searched_on, web.search("q").searched_on] == ["2026-12-31", "2027-01-01"]
+    told = [sent["instructions"] for _, sent in fake_responses["requests"]]
+    assert "오늘은 2026-12-31이다" in told[0] and "오늘은 2027-01-01이다" in told[1] and "{today}" not in told[0]
+
+
+def test_today_is_the_korean_date():
+    # 날짜만 비교하면 하루 중 15시간은 시차가 틀려도 통과한다
+    assert KOREA.utcoffset(None) == timedelta(hours=9)
+    assert today_in_korea() in {datetime.now(KOREA).date(), (datetime.now(KOREA) - timedelta(seconds=5)).date()}
+
+
+def reminded(chat):
+    return [n for n, (_, user) in enumerate(chat.calls) if "웹 검색을 아직 쓰지 않았다" in user]
+
+
+def test_agent_is_reminded_once_before_running_out(corpus, vectors):
+    searches = [use("vector_search", str(n)) for n in range(9)]
+    rags, chat = make(corpus, vectors, *searches)
+    rags["agentic"].run(Q, None, FakeWeb())
+    assert reminded(chat) == [3]   # 다섯 번의 판단 중 네 번째
+    rags, chat = make(corpus, vectors, *searches)
+    rags["agentic"].run(Q)
+    assert reminded(chat) == []    # 껐으면 웹 이야기를 꺼내지 않는다
+    rags, chat = make(corpus, vectors, use("web_search", "a"), *searches)
+    rags["agentic"].run(Q, None, FakeWeb())
+    assert reminded(chat) == []    # 이미 썼으면 알릴 필요가 없다

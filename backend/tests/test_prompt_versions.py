@@ -26,6 +26,7 @@ FINGERPRINTS = {
     "multi_query/v2": "0dfd5e61d12b0c67",
     "corrective/v1": "6fc320c8b9f8ebfc",
     "corrective/v2": "abcd666f53c81027",
+    "corrective/v3": "9e8b1181fd578e26",
     "agentic/v1": "a5c4c838ce24322c",
     "agentic/v2": "be7cd7ab8178bb45",
 }
@@ -45,6 +46,7 @@ def test_every_versioned_rag_has_a_valid_default():
     for i in RAG_INFOS:
         assert (i.default_version in {v.id for v in i.prompt_versions}) if i.prompt_versions else i.default_version is None
         for v in i.prompt_versions:
+            assert v.based_on is None or v.based_on in {x.id for x in i.prompt_versions}
             assert v.name and v.note and set(v.texts) <= set(ROLE_LABELS)
             assert not any("안전 규칙" in t for t in v.texts.values())
 
@@ -103,3 +105,11 @@ def test_old_log_file_gets_the_new_column(tmp_path):
     for _ in range(2):   # 두 번 열어도 괜찮다
         store = LogStore(path)
     assert store.get(1)["question"] == "옛 질문" and store.get(1)["prompt_version"] is None
+
+
+def test_third_corrective_version_changes_only_the_first_check():
+    v = {x.id: x for i in VERSIONED if i.id == "corrective" for x in i.prompt_versions}
+    assert v["v3"].based_on == "v1" and v["v3"].texts["grade"] != v["v1"].texts["grade"]
+    assert {k: t for k, t in v["v3"].texts.items() if k != "grade"} == {k: t for k, t in v["v1"].texts.items() if k != "grade"}
+    # 1판의 줄은 모두 남아 있다
+    assert set(v["v1"].texts["grade"].splitlines()) < set(v["v3"].texts["grade"].splitlines())

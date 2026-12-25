@@ -49,10 +49,10 @@ class WebSession:
             self.findings += found
             return WebResult(None, "수상한 지시문이 든 결과라 버렸어요. 출처를 기록했어요")
         titles = ", ".join(s.title for s in reply.sources) or "출처 주소 없음"
-        return WebResult(WebEvidence(query, reply.text, reply.sources), titles)
+        return WebResult(WebEvidence(query, reply.text, reply.sources, reply.searched_on), titles)
 
 
 def web_text(e: WebEvidence) -> str:
     """LLM에 넘길 글."""
     urls = "\n".join(f"출처: {s.title} {s.url}" for s in e.sources)
-    return f"[웹 검색: {e.query}]\n{e.text}\n{urls}".strip()
+    return f"[웹 검색: {e.query}] 찾은 날: {e.searched_on}\n{e.text}\n{urls}".strip()

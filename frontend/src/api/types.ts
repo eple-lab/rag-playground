@@ -6,7 +6,7 @@
 export type AskStatus = 'ok' | 'no_evidence' | 'error'
 
 /** 지시문의 한 판. texts는 역할마다의 지시문이다 */
-export interface PromptVersion { id: string; name: string; note: string; texts: Record<string, string> }
+export interface PromptVersion { id: string; name: string; note: string; texts: Record<string, string>; based_on: string | null }
 
 export interface Rag {
   id: string
@@ -50,7 +50,7 @@ export interface DocumentDetail extends Omit<DocumentRow, 'intro'> { text: strin
 
 export interface ChunkEvidence { kind: 'chunk'; title: string; text: string; rank: number; note: string; highlight: string }
 export interface TripleEvidence { kind: 'triple'; head: string; relation: string; tail: string; sources: string[] }
-export interface WebEvidence { kind: 'web'; query: string; text: string; sources: { title: string; url: string }[] }
+export interface WebEvidence { kind: 'web'; query: string; text: string; sources: { title: string; url: string }[]; searched_on?: string }
 export type Evidence = ChunkEvidence | TripleEvidence | WebEvidence
 export interface Candidate { title: string; score: number; paths: string[] }
 export interface Step { name: string; title: string; detail: string }

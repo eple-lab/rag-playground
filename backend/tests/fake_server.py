@@ -66,7 +66,7 @@ class ScreenWeb:
     def search(self, query):
         time.sleep(0.6)
         return WebReply(f"[가짜 웹 결과] {query}에 대한 시험용 글이에요. <script>window.hacked = 1</script>".replace("<script>", "‹script›"),
-                        (WebSource("시험용 출처", "https://example.com/movie"),), 100, 20)
+                        (WebSource("시험용 출처", "https://example.com/movie"),), 100, 20, "2026-12-25")
 
 
 def main() -> None:

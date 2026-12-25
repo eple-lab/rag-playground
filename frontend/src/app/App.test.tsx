@@ -10,7 +10,7 @@ import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 
-const VERSIONS = [{ id: 'v1', name: '1판 기존', note: '처음', texts: { decide: '첫 줄\n옛 줄' } }, { id: 'v2', name: '2판 다듬음', note: '짧게 하려고', texts: { decide: '첫 줄\n새 줄' } }]
+const VERSIONS = [{ id: 'v1', name: '1판 기존', note: '처음', texts: { decide: '첫 줄\n옛 줄' }, based_on: null }, { id: 'v2', name: '2판 다듬음', note: '짧게 하려고', texts: { decide: '첫 줄\n새 줄' }, based_on: 'v1' }]
 const RAGS = [['naive', 'Naive', '기준', 1, 1, true], ['hybrid', '하이브리드', '검색 품질', 1, 1, true], ['new_one', '새 방식', '새 묶음', 2, 6, false],
   ['graph', 'GraphRAG', '관계', 0, 1, false], ['fifth', '다섯째', '관계', 1, 1, false]].map(
   ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors: needs_vectors ? ['chunk'] : [], summary: `${name} 설명`, prompt_versions: id === 'new_one' ? VERSIONS : [], default_version: id === 'new_one' ? 'v1' : null, max_web_searches: id === 'new_one' ? 2 : 0 }))
