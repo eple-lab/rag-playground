@@ -5,6 +5,9 @@
  */
 export type AskStatus = 'ok' | 'no_evidence' | 'error'
 
+/** 지시문의 한 판. texts는 역할마다의 지시문이다 */
+export interface PromptVersion { id: string; name: string; note: string; texts: Record<string, string> }
+
 export interface Rag {
   id: string
   name: string
@@ -13,6 +16,8 @@ export interface Rag {
   min_llm_calls: number
   max_llm_calls: number
   needs_vectors: string[]
+  prompt_versions: PromptVersion[]
+  default_version: string | null
 }
 
 export interface Dataset {
@@ -21,6 +26,7 @@ export interface Dataset {
   document_count: number
   type_labels: Record<string, string>
   relation_labels: Record<string, string>
+  prompt_labels: Record<string, string>
 }
 
 /** 임베딩해 둔 글 묶음. chunk는 청크, child는 작은 조각이다 */
@@ -46,6 +52,7 @@ export interface Step { name: string; title: string; detail: string }
 export interface AskResult {
   log_id: number | null
   rag_id: string
+  prompt_version: string | null
   question: string
   status: AskStatus
   answer: string
@@ -63,6 +70,7 @@ export interface LogRow {
   created_at: string
   compare_id: string | null
   rag_id: string
+  prompt_version: string | null
   question: string
   status: AskStatus
   elapsed_ms: number

@@ -8,8 +8,9 @@ import { useEffect, useRef } from 'react'
 import { api, ApiError, messageOf } from '../../api/client'
 import type { AskResult, Rag } from '../../api/types'
 import { useApp } from '../../app/context'
-import { blockedReason } from '../../app/format'
+import { blockedReason, variantKey } from '../../app/format'
 import { IndexButton } from '../../components/IndexButton'
+import { PromptPicker } from '../../components/PromptPicker'
 import { QuestionBar } from '../../components/QuestionBar'
 import { EvidenceView, LimitNotice, Meta, StepList } from '../../components/Result'
 
@@ -20,48 +21,52 @@ interface Props {
   question: string
   setQuestion: (text: string) => void
   state: AskState
-  setState: (ragId: string, state: AskState) => void
+  setState: (key: string, state: AskState) => void
+  version: string | null
+  setVersion: (version: string) => void
 }
 
-export function AskPage({ rag, question, setQuestion, state, setState }: Props) {
+export function AskPage({ rag, question, setQuestion, state, setState, version, setVersion }: Props) {
   const { status } = useApp()
   const out = useRef<HTMLDivElement>(null)
   const running = useRef(new Set<string>())
   const blocked = blockedReason(rag, status)
+  const key = variantKey(rag.id, version)
 
   const run = async () => {
     // 화면이 바뀌기 전에 연달아 눌러도 한 번만 보낸다
-    if (running.current.has(rag.id)) return
-    running.current.add(rag.id)
-    setState(rag.id, { busy: true })
+    if (running.current.has(key)) return
+    running.current.add(key)
+    setState(key, { busy: true })
     try {
-      setState(rag.id, { busy: false, result: await api.ask(rag.id, question.trim()) })
+      setState(key, { busy: false, result: await api.ask(rag.id, question.trim(), version) })
     } catch (e) {
-      setState(rag.id, { busy: false, error: messageOf(e), logId: e instanceof ApiError ? e.logId : null })
+      setState(key, { busy: false, error: messageOf(e), logId: e instanceof ApiError ? e.logId : null })
     } finally {
-      running.current.delete(rag.id)
+      running.current.delete(key)
     }
   }
 
   // 좁은 화면에서는 결과가 아래에 있어, 새 결과가 나오면 보이게 옮긴다
-  const wasBusy = useRef({ id: rag.id, busy: state.busy })
+  const wasBusy = useRef({ key, busy: state.busy })
   useEffect(() => {
     const before = wasBusy.current
-    wasBusy.current = { id: rag.id, busy: state.busy }
-    if (before.id === rag.id && before.busy && !state.busy && window.innerWidth <= 980) out.current?.scrollIntoView({ block: 'start' })
-  }, [rag.id, state.busy])
+    wasBusy.current = { key, busy: state.busy }
+    if (before.key === key && before.busy && !state.busy && window.innerWidth <= 980) out.current?.scrollIntoView({ block: 'start' })
+  }, [key, state.busy])
 
   return (
     <>
       <section className="ask">
         <p className="meta" style={{ fontSize: 14, color: 'var(--tx2)' }}>{rag.summary}</p>
+        {version && <PromptPicker rag={rag} version={version} onPick={setVersion} />}
         <QuestionBar question={question} setQuestion={setQuestion} label="질문하기" busy={state.busy} blocked={blocked}
           minCalls={rag.min_llm_calls} maxCalls={rag.max_llm_calls} onRun={run}>
           <IndexButton rags={[rag]} />
         </QuestionBar>
       </section>
       <div ref={out} aria-live="polite">
-        <Outcome key={rag.id} state={state} blocked={blocked} name={rag.name} question={question} />
+        <Outcome key={key} state={state} blocked={blocked} name={rag.name} question={question} />
       </div>
     </>
   )

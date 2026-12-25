@@ -44,13 +44,15 @@ class AskService:
             log.error("로그 저장 실패: %s", type(e).__name__)
             return None
 
-    def ask(self, library: Library, rag_id: str, question: str, compare_id: str | None) -> dict:
+    def ask(self, library: Library, rag_id: str, question: str, compare_id: str | None,
+            version: str | None = None) -> dict:
         rag = library.rag(rag_id)
+        used = rag.info.version(version)
         base = {"compare_id": compare_id, "dataset_id": library.dataset_id, "rag_id": rag_id, "question": question,
-                "model": settings.CHAT_MODEL}
+                "model": settings.CHAT_MODEL, "prompt_version": used.id if used else None}
         start = perf_counter()
         try:
-            fields = _result_fields(rag.run(question))
+            fields = _result_fields(rag.run(question, version))
         except Exception as e:
             code = e.code if isinstance(e, LlmError) else "internal_error"
             # 오류 원문은 화면과 로그 테이블에 남기지 않는다

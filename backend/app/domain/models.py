@@ -82,6 +82,15 @@ class LlmReply:
 
 
 @dataclass(frozen=True)
+class PromptVersion:
+    """지시문의 한 판. texts는 {역할: 지시문}이고 안전 규칙은 들어 있지 않다."""
+    id: str
+    name: str
+    note: str
+    texts: dict[str, str]
+
+
+@dataclass(frozen=True)
 class RagInfo:
     id: str
     name: str
@@ -90,6 +99,19 @@ class RagInfo:
     min_llm_calls: int
     max_llm_calls: int
     needs_vectors: tuple[str, ...]   # 필요한 벡터 묶음. chunk, child
+    prompt_versions: tuple[PromptVersion, ...] = ()   # 고를 수 있는 판이 없으면 비운다
+    default_version: str | None = None
+
+    def version(self, version_id: str | None) -> PromptVersion | None:
+        """고른 판. 고르지 않았으면 기본 판. 없는 판이면 KeyError."""
+        wanted = version_id or self.default_version
+        if wanted is None:
+            return None
+        return {v.id: v for v in self.prompt_versions}[wanted]
+
+    def texts(self, version_id: str | None) -> dict[str, str]:
+        found = self.version(version_id)
+        return found.texts if found else {}
 
 
 @dataclass(frozen=True)

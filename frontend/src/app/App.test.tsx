@@ -10,9 +10,10 @@ import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 
+const VERSIONS = [{ id: 'v1', name: '1판 기존', note: '처음', texts: { decide: '첫 줄\n옛 줄' } }, { id: 'v2', name: '2판 다듬음', note: '짧게 하려고', texts: { decide: '첫 줄\n새 줄' } }]
 const RAGS = [['naive', 'Naive', '기준', 1, 1, true], ['hybrid', '하이브리드', '검색 품질', 1, 1, true], ['new_one', '새 방식', '새 묶음', 2, 6, false],
   ['graph', 'GraphRAG', '관계', 0, 1, false], ['fifth', '다섯째', '관계', 1, 1, false]].map(
-  ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors: needs_vectors ? ['chunk'] : [], summary: `${name} 설명` }))
+  ([id, name, group, min_llm_calls, max_llm_calls, needs_vectors]) => ({ id, name, group, min_llm_calls, max_llm_calls, needs_vectors: needs_vectors ? ['chunk'] : [], summary: `${name} 설명`, prompt_versions: id === 'new_one' ? VERSIONS : [], default_version: id === 'new_one' ? 'v1' : null }))
 const DOCS = [{ id: 1, title: '기생충 (영화)', type: 'Film', chars: 1200, intro: '첫 부분' }, { id: 2, title: '송강호', type: 'Person', chars: 900, intro: '배우' }]
 const EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>'
 
@@ -33,7 +34,7 @@ beforeEach(() => {
   calls = []
   status = { api_key_ready: true, index_building: false, findings: [], vectors: vectors(true) }
   handlers = {
-    '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' } }] }),
+    '/datasets': () => ({ body: [{ id: 'movies', name: '한국 영화', document_count: 80, type_labels: { Film: '영화', Person: '인물' }, relation_labels: { ACTED_IN: '출연' }, prompt_labels: { decide: '도구 고르기' } }] }),
     '/rags': () => ({ body: RAGS }),
     '/samples': () => ({ body: [{ id: 's1', kind: '단순', text: '예시 질문이에요?' }] }),
     '/documents': () => ({ body: DOCS }),
@@ -105,7 +106,7 @@ describe('비교', () => {
     const user = await open('compare')
     await user.click(screen.getByLabelText('Naive'))
     expect((button('비교하기') as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('RAG를 2개 이상 골라 주세요')).toBeTruthy()
+    expect(screen.getByText('2개 이상 골라 주세요')).toBeTruthy()
   })
 
   it('5개부터는 표로 보여 주고 펼칠 수 있다', async () => {
@@ -206,6 +207,57 @@ describe('RAG 하나씩', () => {
     expect(screen.getByText('뜻으로 찾기')).toBeTruthy()
     await user.click(button(/1개 더 보기/))
     expect(screen.getByText('근거 4')).toBeTruthy()
+  })
+})
+
+describe('지시문의 판', () => {
+  it('고른 판으로 묻고, 판마다 결과를 따로 둔다', async () => {
+    handlers['/ask'] = (b) => ({ body: answer(b.rag_id, b.question, `${b.prompt_version}의 답`) })
+    const user = await open('rag/new_one')
+    await type(user, '질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('v1의 답')
+    await user.click(button('2판 다듬음'))
+    expect(screen.queryByText('v1의 답')).toBeNull()
+    await user.click(button('질문하기'))
+    await screen.findByText('v2의 답')
+    await user.click(button('1판 기존 (기본)'))
+    expect(screen.getByText('v1의 답')).toBeTruthy()
+    expect(asks().map((c) => c.body.prompt_version)).toEqual(['v1', 'v2'])
+  })
+
+  it('지시문 전문과 새로 생긴 줄을 보여 준다', async () => {
+    const user = await open('rag/new_one')
+    await user.click(button('2판 다듬음'))
+    await user.click(button('지시문 보기'))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('바꾼 이유: 짧게 하려고')).toBeTruthy()
+    expect(within(dialog).getByText('새 줄').className).toBe('new')
+    expect(within(dialog).getByText('첫 줄').className).toBe('')
+  })
+
+  it('판이 하나뿐인 RAG에는 고르기가 없다', async () => {
+    const user = await open('rag/naive')
+    expect(screen.queryByText('지시문 보기')).toBeNull()
+    await type(user, '질문')
+    await user.click(button('질문하기'))
+    await screen.findByText('naive의 답')
+    expect(asks()[0]!.body.prompt_version).toBeNull()
+  })
+
+  it('같은 RAG의 두 판을 나란히 비교한다', async () => {
+    handlers['/ask'] = (b) => ({ body: answer(b.rag_id, b.question, `${b.prompt_version}의 답`) })
+    const user = await open('compare')
+    await type(user, '질문')
+    for (const name of ['Naive', 'GraphRAG', '새 방식 · 1판 기존', '새 방식 · 2판 다듬음']) await user.click(screen.getByLabelText(name))
+    await user.click(button('비교하기'))
+    expect(within(screen.getByRole('dialog')).getByText('4~12번')).toBeTruthy()
+    await user.click(button('비교 실행'))
+    expect(within(await screen.findByRole('region', { name: '새 방식 · 1판 기존' })).getByText('v1의 답')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: '새 방식 · 2판 다듬음' })).getByText('v2의 답')).toBeTruthy()
+    // 전체 선택은 RAG마다 기본 판 하나씩이라 5개다
+    await user.click(screen.getByLabelText('전체 선택'))
+    expect(screen.getAllByRole('checkbox').filter((c) => (c as HTMLInputElement).checked)).toHaveLength(1 + 6)
   })
 })
 

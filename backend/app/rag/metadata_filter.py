@@ -63,7 +63,7 @@ class MetadataRag(ChunkRag):
         super().__init__(chunks, chat)
         self._metadata, self._vector = metadata, vector
 
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
         condition = parse_condition(chat.complete(PROMPT, question).text)
         steps = [Step("condition", "조건 뽑기", describe(condition))]
         kept = {t for t, m in self._metadata.items() if condition.allows(m)}

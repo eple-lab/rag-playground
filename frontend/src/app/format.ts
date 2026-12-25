@@ -16,6 +16,22 @@ export function questionError(text: string): string {
   return n > MAX_QUESTION ? `질문은 ${MAX_QUESTION}자까지예요. 지금 ${n}자예요.` : ''
 }
 
+/** RAG 하나와 그 지시문의 판. 비교할 때는 같은 RAG의 두 판도 서로 다른 것으로 본다 */
+export interface Variant { key: string; rag: Rag; version: string | null; label: string; isDefault: boolean }
+
+export const variantKey = (ragId: string, version: string | null) => (version ? `${ragId}:${version}` : ragId)
+
+export const versionName = (rag: Rag | undefined, version: string | null) =>
+  rag?.prompt_versions.find((v) => v.id === version)?.name ?? ''
+
+export function variants(rags: Rag[]): Variant[] {
+  return rags.flatMap((rag): Variant[] => (rag.prompt_versions.length === 0
+    ? [{ key: rag.id, rag, version: null, label: rag.name, isDefault: true }]
+    : rag.prompt_versions.map((v) => ({
+      key: variantKey(rag.id, v.id), rag, version: v.id, label: `${rag.name} · ${v.name}`, isDefault: v.id === rag.default_version,
+    }))))
+}
+
 /** 이 RAG들에 필요한데 아직 없는 벡터 묶음 */
 export function missingVectors(rags: Rag[], status: ServerStatus): VectorSet[] {
   return status.vectors.filter((v) => !v.ready && rags.some((r) => r.needs_vectors.includes(v.name)))

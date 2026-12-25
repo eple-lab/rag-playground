@@ -117,7 +117,7 @@ class GraphRag:
         return {"reply": answer(self._chat, state["question"], state["context"]),
                 "steps": state["steps"] + [Step("synthesize", "답변 쓰기", self._chat.model)]}
 
-    def run(self, question: str) -> RagResult:
+    def run(self, question: str, version: str | None = None) -> RagResult:
         start = perf_counter()
         s = self._flow.invoke({"question": question, "started": start, "facts": [], "candidates": []})
         reply = s["reply"]

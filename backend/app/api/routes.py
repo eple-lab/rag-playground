@@ -19,6 +19,7 @@ from app.api.schemas import MAX_ID, AskBody, DeleteLogsBody, IndexBody, KindName
 from app.assembly import RAG_INFOS
 from app.config import settings
 from app.domain.ports import LlmError
+from app.rag.prompt_versions import ROLE_LABELS
 from app.retrieval.movie_schema import RELATION_LABELS, TYPE_LABELS
 from app.services.ask import AskFailed, AskService
 from app.services.library import ApiKeyMissing, IndexBusy, IndexNotReady, Library
@@ -109,7 +110,8 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
     @api.get("/datasets")
     def datasets():
         return [{"id": x.dataset_id, "name": x.name, "document_count": len(x.documents),
-                 "type_labels": TYPE_LABELS, "relation_labels": RELATION_LABELS} for x in libraries.values()]
+                 "type_labels": TYPE_LABELS, "relation_labels": RELATION_LABELS,
+                 "prompt_labels": ROLE_LABELS} for x in libraries.values()]
 
     @api.get("/status")
     def status(dataset_id: ShortName = "movies"):
@@ -129,10 +131,13 @@ def build_router(libraries: Mapping[str, Library], logs: LogStore, asker: AskSer
 
     @api.post("/ask")
     def ask(body: AskBody):
-        if body.rag_id not in {i.id for i in RAG_INFOS}:
+        info = next((i for i in RAG_INFOS if i.id == body.rag_id), None)
+        if info is None:
             raise ApiError("invalid_input", "없는 RAG예요.")
+        if body.prompt_version and body.prompt_version not in {v.id for v in info.prompt_versions}:
+            raise ApiError("invalid_input", "없는 지시문 판이에요.")
         r = asker.ask(library(body.dataset_id), body.rag_id, body.question,
-                      str(body.compare_id) if body.compare_id else None)
+                      str(body.compare_id) if body.compare_id else None, body.prompt_version)
         r["tokens"] = {"input": r.pop("input_tokens"), "output": r.pop("output_tokens")}
         return r
 

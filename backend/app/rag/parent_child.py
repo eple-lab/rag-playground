@@ -4,7 +4,7 @@
 근거: docs/10-rag-methods.md 6번
 이력: 2026-12-24 처음 만듦
 """
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
@@ -24,7 +24,7 @@ class ParentChildRag(ChunkRag):
         super().__init__(chunks, chat)
         self._children, self._parent_of, self._vector = children, parent_of, child_vector
 
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
         ranking, sims = self._vector.ranking(question)
         best: dict[int, int] = {}   # 부모 번호 → 가장 잘 맞은 조각 번호
         used = 0

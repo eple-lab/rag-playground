@@ -51,6 +51,7 @@ BM25 색인과 그래프는 LLM 호출 없이 만들 수 있으므로 서버를 
 | `compare_id` | TEXT, 비울 수 있음 | 비교로 함께 실행한 로그를 묶는 값 |
 | `dataset_id` | TEXT | 쓴 자료. 처음에는 `movies` 하나 |
 | `rag_id` | TEXT | [RAG 10가지](10-rag-methods.md)의 `rag_id` |
+| `prompt_version` | TEXT, 비울 수 있음 | 지시문의 판. 판이 없는 RAG와 2026-12-25 전의 로그는 비어 있다 |
 | `question` | TEXT | 질문 |
 | `status` | TEXT | `ok`, `no_evidence`, `error` |
 | `answer` | TEXT, 비울 수 있음 | 답변 |

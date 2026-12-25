@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS run_log (
     compare_id TEXT,
     dataset_id TEXT NOT NULL,
     rag_id TEXT NOT NULL,
+    prompt_version TEXT,
     question TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('ok', 'no_evidence', 'error')),
     answer TEXT,
@@ -42,7 +43,7 @@ CREATE TABLE IF NOT EXISTS scan_log (
     UNIQUE (dataset_id, source, kind, snippet)
 );
 """
-_COLUMNS = ("compare_id", "dataset_id", "rag_id", "question", "status", "answer", "evidence_json", "candidates_json",
+_COLUMNS = ("compare_id", "dataset_id", "rag_id", "prompt_version", "question", "status", "answer", "evidence_json", "candidates_json",
             "steps_json", "elapsed_ms", "search_ms", "model", "llm_calls", "input_tokens", "output_tokens",
             "limit_reached", "error_code")
 _JSON = ("evidence", "candidates", "steps")
@@ -58,6 +59,9 @@ class LogStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
             db.executescript(_SCHEMA)
+            # 예전에 만든 로그 파일에는 새 칸이 없다. 앞의 기록은 비워 둔다
+            if "prompt_version" not in {r["name"] for r in db.execute("PRAGMA table_info(run_log)")}:
+                db.execute("ALTER TABLE run_log ADD COLUMN prompt_version TEXT")
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
@@ -88,7 +92,7 @@ class LogStore:
         with self._db() as db:
             total = db.execute(f"SELECT COUNT(*) FROM run_log WHERE {where}", list(used.values())).fetchone()[0]
             rows = db.execute(
-                "SELECT id, created_at, compare_id, dataset_id, rag_id, substr(question, 1, 80) AS question, status, "
+                "SELECT id, created_at, compare_id, dataset_id, rag_id, prompt_version, substr(question, 1, 80) AS question, status, "
                 f"elapsed_ms, llm_calls, error_code FROM run_log WHERE {where} ORDER BY id DESC LIMIT ? OFFSET ?",
                 [*used.values(), size, (page - 1) * size]).fetchall()
         return total, [dict(r) for r in rows]

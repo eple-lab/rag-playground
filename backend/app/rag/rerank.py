@@ -6,7 +6,7 @@
 이력: 2026-12-24 처음 만듦
 """
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
@@ -39,7 +39,7 @@ class RerankRag(ChunkRag):
         super().__init__(chunks, chat)
         self._vector = vector
 
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
         ranking, _ = self._vector.ranking(question)
         candidates = ranking[:CANDIDATES]
         # 답변 단계가 읽을 만큼만 보여 준다. 읽지 못할 뒷부분을 보고 고르지 않게 한다

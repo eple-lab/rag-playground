@@ -15,6 +15,7 @@ from app.rag.answering import answer
 from app.rag.chunk_rag import ms_since
 from app.rag.llm_json import read_json, short_text
 from app.rag.metered import MeteredChat
+from app.rag.prompt_versions import AGENTIC
 from app.rag.prompts import SAFETY_RULES, wrap_external
 
 MAX_DECISIONS = 5
@@ -23,26 +24,16 @@ FINISH = "finish"
 
 class AgenticRag:
     info = RagInfo(id="agentic", name="Agentic", group="스스로 판단", summary="어떤 도구로 무엇을 찾을지 스스로 정해요.",
-                   min_llm_calls=3, max_llm_calls=MAX_DECISIONS + 1, needs_vectors=("chunk",))
+                   min_llm_calls=3, max_llm_calls=MAX_DECISIONS + 1, needs_vectors=("chunk",),
+                   prompt_versions=AGENTIC, default_version="v1")
 
     def __init__(self, tools: AgentTools, chat: ChatModel):
         self._tools = tools.all
         self._chat = chat
-        listing = "\n".join(f"- {name}: {t.description}" for name, t in self._tools.items())
-        self._prompt = f"""너는 한국 영화 위키백과 자료에서 답을 찾는 조사원이다. 도구를 한 번에 하나씩 골라 근거를 모아라.
+        self._listing = "\n".join(f"- {name}: {t.description}" for name, t in self._tools.items())
 
-[도구]
-{listing}
-- {FINISH}: 모은 근거로 질문에 답할 수 있을 때 고른다. input은 빈 글
-
-JSON 하나로만 답하라: {{"reason": "왜 이 도구를 고르는지 한 문장", "tool": "도구 이름", "input": "넣을 값"}}
-- 네가 아는 지식으로 답하지 마라. 답에 필요한 사실이 모두 결과에 나올 때까지 찾아라.
-- 사실을 이어야 하는 질문은 하나씩 찾아라. 앞의 결과에서 알아낸 이름으로 다음을 찾는다.
-- 같은 도구에 같은 값을 다시 넣지 마라.
-
-{SAFETY_RULES}"""
-
-    def run(self, question: str) -> RagResult:
+    def run(self, question: str, version: str | None = None) -> RagResult:
+        prompt = self.info.texts(version)["decide"].replace("{도구}", self._listing) + f"\n\n{SAFETY_RULES}"
         start = perf_counter()
         chat = MeteredChat(self._chat)
         found = Found()
@@ -53,7 +44,7 @@ JSON 하나로만 답하라: {{"reason": "왜 이 도구를 고르는지 한 문
 
         for left in range(MAX_DECISIONS, 0, -1):
             history = wrap_external("\n\n".join(results)) if results else "아직 없음"
-            raw = read_json(chat.complete(self._prompt, f"질문: {question}\n남은 횟수: {left}\n\n지금까지의 결과:\n{history}").text)
+            raw = read_json(chat.complete(prompt, f"질문: {question}\n남은 횟수: {left}\n\n지금까지의 결과:\n{history}").text)
             name, value, reason = short_text(raw.get("tool")), short_text(raw.get("input")), short_text(raw.get("reason"))
             if name == FINISH or not name:
                 if found.evidence or done:

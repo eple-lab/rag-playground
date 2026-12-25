@@ -130,3 +130,6 @@ mark{background:var(--acs);color:var(--ac);border-radius:6px;padding:0 6px}
 .asked{color:var(--tx3);font-size:13.5px;margin-bottom:8px}
 .banner{border:1px solid var(--warn);border-radius:10px;padding:10px 14px;color:var(--warn);font-size:14px}
 @media(min-width:761px){.who{white-space:nowrap}}
+.prompt{white-space:pre-wrap;font-size:14px;color:var(--tx2);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin-top:8px}
+.prompt>div{padding:1px 14px}
+.prompt>.new{background:var(--acs);color:var(--tx);box-shadow:inset 3px 0 var(--ac)}

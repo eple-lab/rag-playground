@@ -5,7 +5,7 @@
       여기서는 1개만 쓴다. 원래 질문을 섞지 않는 것은 논문의 기본 식과 같다
 이력: 2026-12-24 처음 만듦
 """
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
@@ -29,7 +29,7 @@ class HydeRag(ChunkRag):
         super().__init__(chunks, chat)
         self._vector = vector
 
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
         passage = chat.complete(PROMPT, question).text.strip()[:MAX_CHARS]
         # 질문의 순위는 무엇이 달라졌는지 보여 주는 데만 쓴다
         (ranking, sims), (by_question, _) = self._vector.rankings([passage, question])

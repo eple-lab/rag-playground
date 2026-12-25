@@ -28,6 +28,7 @@ class AskBody(_Body):
     rag_id: ShortName
     dataset_id: ShortName = "movies"
     compare_id: UUID | None = None
+    prompt_version: ShortName | None = None
 
 
 class IndexBody(_Body):

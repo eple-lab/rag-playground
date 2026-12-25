@@ -35,4 +35,6 @@ class Embedder(Protocol):
 class Rag(Protocol):
     info: RagInfo
 
-    def run(self, question: str) -> RagResult: ...
+    def run(self, question: str, version: str | None = None) -> RagResult:
+        """version은 지시문의 판. 판이 없는 RAG는 쓰지 않는다."""
+        ...

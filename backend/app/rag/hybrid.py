@@ -4,7 +4,7 @@
 근거: docs/10-rag-methods.md 2번, 노트북 셀 48·128
 이력: 2026-12-24 처음 만듦
 """
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
@@ -24,7 +24,7 @@ class HybridRag(ChunkRag):
         self.bm25 = bm25
         self._vector = vector
 
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
         by_word = self.bm25.ranking(question)
         by_meaning, _ = self._vector.ranking(question)
         word_rank = {i: r for r, i in enumerate(by_word, start=1)}

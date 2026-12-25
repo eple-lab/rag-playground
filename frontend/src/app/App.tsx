@@ -12,9 +12,9 @@ import { DocumentDialog } from '../features/documents/DocumentDialog'
 import { DocumentsPage } from '../features/documents/DocumentsPage'
 import { LogsPage } from '../features/logs/LogsPage'
 import { AppContext, type AppData } from './context'
+import { variantKey } from './format'
 
 const PAGES = [['rag', 'RAG 하나씩'], ['compare', '비교'], ['data', '데이터'], ['logs', '로그']] as const
-const FIRST_PICKS = ['naive', 'graph']
 type Loaded = Omit<AppData, 'refreshStatus' | 'openDocument'>
 
 function useHash() {
@@ -44,7 +44,8 @@ export function App() {
   const [error, setError] = useState('')
   const [question, setQuestion] = useState('')
   const [answers, setAnswers] = useState<Record<string, AskState>>({})
-  const [picks, setPicks] = useState<Set<string>>(new Set(FIRST_PICKS))
+  const [picks, setPicks] = useState<Set<string>>(new Set(['naive', 'graph']))
+  const [versions, setVersions] = useState<Record<string, string>>({})
   const [compare, setCompare] = useState<CompareState | null>(null)
   const [docTitle, setDocTitle] = useState<string | null>(null)
   const [lastRag, setLastRag] = useState('')
@@ -70,6 +71,7 @@ export function App() {
   const context = useMemo<AppData | null>(() => data && { ...data, refreshStatus, openDocument: setDocTitle }, [data, refreshStatus])
 
   const rag = data && (data.rags.find((r) => r.id === sub) ?? data.rags.find((r) => r.id === lastRag) ?? data.rags[0]!)
+  const version = rag ? versions[rag.id] ?? rag.default_version : null
   useEffect(() => { if (page === 'rag' && rag) setLastRag(rag.id) }, [page, rag])
 
   const light = !data ? ['연결 전', '--tx3'] : !data.status.api_key_ready ? ['API 키 없음', '--bad']
@@ -116,7 +118,8 @@ export function App() {
                 문서에서 숨은 지시문으로 보이는 글 {context.status.findings.length}건을 찾았어요: {[...new Set(context.status.findings.map((f) => f.source))].slice(0, 3).join(', ')}
               </p>
             )}
-            {page === 'rag' && rag && <AskPage rag={rag} question={question} setQuestion={setQuestion} state={answers[rag.id] ?? { busy: false }} setState={setAnswer} />}
+            {page === 'rag' && rag && <AskPage rag={rag} question={question} setQuestion={setQuestion} state={answers[variantKey(rag.id, version)] ?? { busy: false }}
+              setState={setAnswer} version={version} setVersion={(v) => setVersions((s) => ({ ...s, [rag.id]: v }))} />}
             {page === 'compare' && <ComparePage question={question} setQuestion={setQuestion} picks={picks} setPicks={setPicks} state={compare} setState={setCompare} />}
             {page === 'data' && <DocumentsPage />}
             {page === 'logs' && <LogsPage />}

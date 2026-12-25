@@ -4,7 +4,7 @@
 근거: docs/10-rag-methods.md 1번, 노트북 셀 45·128
 이력: 2026-12-24 처음 만듦
 """
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.config import settings
 from app.domain.models import Chunk, ChunkEvidence, RagInfo, Step
@@ -21,7 +21,7 @@ class NaiveRag(ChunkRag):
         super().__init__(chunks, chat)
         self._vector = vector
 
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
         ranking, sims = self._vector.ranking(question)
         evidence = [self._evidence(i, rank, f"유사도 {sims[i]:.2f}", similarity=round(float(sims[i]), 4))
                     for rank, i in enumerate(ranking[:settings.TOP_K], start=1)]

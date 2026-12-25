@@ -5,7 +5,7 @@
 이력: 2026-12-24 처음 만듦 / 2026-12-24 찾는 중에도 LLM을 쓸 수 있게 함
 """
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from time import perf_counter
 
 from app.config import settings
@@ -28,17 +28,17 @@ class ChunkRag(ABC):
         self._chat = chat
 
     @abstractmethod
-    def find(self, question: str, chat: ChatModel) -> tuple[list[ChunkEvidence], list[Step]]:
-        """(근거 청크, 거친 단계). 찾는 중에 LLM이 필요하면 받은 chat을 쓴다."""
+    def find(self, question: str, chat: ChatModel, prompts: Mapping[str, str]) -> tuple[list[ChunkEvidence], list[Step]]:
+        """(근거 청크, 거친 단계). 찾는 중에 LLM이 필요하면 받은 chat을 쓴다. prompts는 고른 판의 지시문이다."""
 
     def _evidence(self, i: int, rank: int, note: str = "", highlight: str = "", **extra) -> ChunkEvidence:
         c = self._chunks[i]
         return ChunkEvidence(c.title, c.text, rank, note, highlight, extra)
 
-    def run(self, question: str) -> RagResult:
+    def run(self, question: str, version: str | None = None) -> RagResult:
         start = perf_counter()
         chat = MeteredChat(self._chat)
-        evidence, steps = self.find(question, chat)
+        evidence, steps = self.find(question, chat, self.info.texts(version))
         search_ms = ms_since(start)
         context = chunk_context(evidence, self.chars_in_prompt)
         reply = answer(chat, question, context)
