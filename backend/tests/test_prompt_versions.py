@@ -40,7 +40,8 @@ def test_published_versions_never_change():
 
 
 def test_every_versioned_rag_has_a_valid_default():
-    assert {i.id for i in VERSIONED} == {"multi_query", "corrective", "agentic"}
+    # 기본 판은 재 보고 eple이 정한다(D-0018)
+    assert {i.id: i.default_version for i in VERSIONED} == {"multi_query": "v2", "corrective": "v1", "agentic": "v2"}
     for i in RAG_INFOS:
         assert (i.default_version in {v.id for v in i.prompt_versions}) if i.prompt_versions else i.default_version is None
         for v in i.prompt_versions:

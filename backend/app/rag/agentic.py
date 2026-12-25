@@ -4,7 +4,7 @@
 근거: docs/10-rag-methods.md 9번, docs/decisions/0012-self-judging-limits.md.
       생각 → 행동 → 결과를 되풀이하는 방식은 ReAct(arXiv 2210.03629)를 따랐다.
       논문이 꼽은 흔한 실패가 같은 행동 되풀이라, 같은 검색은 코드로 막는다
-이력: 2026-12-25 처음 만듦
+이력: 2026-12-25 처음 만듦 / 2026-12-25 기본 지시문을 2판으로 바꿈(D-0018)
 """
 from time import perf_counter
 
@@ -25,7 +25,7 @@ FINISH = "finish"
 class AgenticRag:
     info = RagInfo(id="agentic", name="Agentic", group="스스로 판단", summary="어떤 도구로 무엇을 찾을지 스스로 정해요.",
                    min_llm_calls=3, max_llm_calls=MAX_DECISIONS + 1, needs_vectors=("chunk",),
-                   prompt_versions=AGENTIC, default_version="v1")
+                   prompt_versions=AGENTIC, default_version="v2")
 
     def __init__(self, tools: AgentTools, chat: ChatModel):
         self._tools = tools.all
