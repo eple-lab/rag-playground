@@ -216,6 +216,14 @@ def test_client_asks_for_one_search_and_keeps_only_real_links(fake_responses):
     assert sent["input"] == "검색어" and sent["store"] is False
 
 
+def test_citations_inside_the_text_are_removed(fake_responses):
+    link = "https://a.example/1?x=2&utm_source=openai"
+    fake_responses["body"] = reply_body(f"《가》는 2016년(봄) 영화다. ([a.example]({link}))\n- 《나》 ([a]({link}), [b](http://b.example/2)) 끝", [("가", link)])
+    r = OpenAIWebSearch("test-only").search("q")
+    assert r.text == "《가》는 2016년(봄) 영화다.\n- 《나》 끝"
+    assert r.sources == (WebSource("가", "https://a.example/1?x=2"),)
+
+
 def test_client_failures_keep_only_the_reason(fake_responses):
     fake_responses["body"] = reply_body("  ", [])
     with pytest.raises(LlmError):
