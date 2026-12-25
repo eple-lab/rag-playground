@@ -5,11 +5,12 @@
 이력: 2026-12-24 처음 만듦. 방어 지시문을 넣어 원본 프롬프트와 조금 다르다
 """
 from collections.abc import Sequence
+from dataclasses import replace
 
 from app.config import settings
 from app.domain.models import ChunkEvidence, LlmReply
 from app.domain.ports import ChatModel
-from app.rag.prompts import SAFETY_RULES, tidy, wrap_external
+from app.rag.prompts import SAFETY_RULES, hide_marker, tidy, wrap_external
 
 SYSTEM_PROMPT = """너는 한국 영화 위키 에이전트다. 주어진 '근거'만 사용해 한국어로 답하라.
 
@@ -31,4 +32,5 @@ def answer(chat: ChatModel, question: str, context: str, problem: str = "") -> L
     """problem은 앞의 답에서 지적된 점. 자료를 읽은 LLM이 쓴 글이라 자료처럼 감싼다."""
     evidence = wrap_external(context[:settings.MAX_CONTEXT_CHARS])
     again = f"앞의 답에서 근거에 없다고 지적된 점이다. 이 내용을 빼고 다시 써라:\n{wrap_external(problem)}\n\n" if problem else ""
-    return chat.complete(SYSTEM_PROMPT, f"근거:\n{evidence}\n\n{again}질문: {question}\n답변:")
+    reply = chat.complete(SYSTEM_PROMPT, f"근거:\n{evidence}\n\n{again}질문: {question}\n답변:")
+    return replace(reply, text=hide_marker(reply.text))

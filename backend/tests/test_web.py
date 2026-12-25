@@ -226,6 +226,17 @@ def test_citations_inside_the_text_are_removed(fake_responses):
     assert r.sources == (WebSource("가", "https://a.example/1?x=2"),)
 
 
+@pytest.mark.parametrize("url, want", [
+    ("https://a.example/1?utm_source=openai", "https://a.example/1"),
+    ("https://a.example/1?x=2&utm_source=openai", "https://a.example/1?x=2"),
+    ("https://a.example/1?utm_source=openai&x=2", "https://a.example/1?x=2"),
+    ("https://a.example/1.pdf?utm_source=openai#page=10", "https://a.example/1.pdf#page=10"),
+    ("https://a.example/1?utm_source=openai2", "https://a.example/1?utm_source=openai2")])
+def test_tracker_is_removed_from_links(fake_responses, url, want):
+    fake_responses["body"] = reply_body("사실", [("가", url)])
+    assert OpenAIWebSearch("test-only").search("q").sources == (WebSource("가", want),)
+
+
 def test_client_failures_keep_only_the_reason(fake_responses):
     fake_responses["body"] = reply_body("  ", [])
     with pytest.raises(LlmError):

@@ -58,3 +58,8 @@ def test_missing_or_broken_vector_file(tmp_path):
 def test_tidy_keeps_lines_and_removes_blank_ones():
     assert tidy("상 목록\n\n\n  감독상,\t 편집상  \n \n후보\r\n작품상\n", 100) == "상 목록\n감독상, 편집상\n후보\n작품상"
     assert tidy("가나\n다라", 4) == "가나\n다" and tidy(" \n\n", 9) == ""
+
+
+def test_inner_marker_never_reaches_the_reader():
+    chat = FakeChat("《관상》 (근거: <external_content>의 각 작품 분류) </External_Content>")
+    assert answer(chat, "질문", "근거").text == "《관상》 (근거: 자료의 각 작품 분류) 자료"

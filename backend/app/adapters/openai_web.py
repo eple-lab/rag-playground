@@ -27,7 +27,7 @@ MAX_SOURCES = 5
 
 _LINK = r"\[[^\]\n]*\]\(https?://[^\s)]*\)"
 _CITATION = re.compile(rf"\s*\(\s*{_LINK}(?:[\s,;]*{_LINK})*\s*\)")   # ([신문](주소), [방송](주소))
-_TRACKER = re.compile(r"[?&]utm_source=openai$")
+_TRACKER = re.compile(r"([?&])utm_source=openai(&|(?=#)|$)")
 
 
 def _is_web_address(url: object) -> bool:
@@ -39,6 +39,11 @@ def _is_web_address(url: object) -> bool:
     except ValueError:
         return False
     return parts.scheme in ("http", "https") and bool(parts.hostname)
+
+
+def _clean(url: str) -> str:
+    """OpenAI가 붙인 추적용 꼬리를 뺀다. 뒤에 다른 값이 있으면 앞의 ?나 &를 남긴다."""
+    return _TRACKER.sub(lambda m: m[1] if m[2] else "", url)
 
 
 def today_in_korea() -> date:
@@ -66,7 +71,7 @@ class OpenAIWebSearch:
                 text += part.text
                 for a in part.annotations:
                     if a.type == "url_citation" and _is_web_address(a.url):
-                        found.setdefault(_TRACKER.sub("", a.url), (a.title or urlsplit(a.url).hostname)[:120])
+                        found.setdefault(_clean(a.url), (a.title or urlsplit(a.url).hostname)[:120])
         if not text.strip():
             raise LlmError("EmptyReply")
         usage = r.usage

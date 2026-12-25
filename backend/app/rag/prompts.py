@@ -25,6 +25,11 @@ def tidy(text: str, limit: int) -> str:
     return "\n".join(x for x in lines if x)[:limit]
 
 
+def hide_marker(text: str) -> str:
+    """LLM이 답에 구분 표시의 이름을 옮겨 적으면 사람이 읽을 말로 바꾼다."""
+    return re.sub(r"</?\s*external_content\s*>", "자료", text, flags=re.IGNORECASE)
+
+
 def wrap_external(text: str) -> str:
     """자료를 구분 표시로 감싼다. 자료 안의 같은 표시는 바꿔서 빠져나오지 못하게 한다."""
     return f"<external_content>\n{_TAG.sub(r'[\1external_content]', text)}\n</external_content>"
