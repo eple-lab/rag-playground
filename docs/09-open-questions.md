@@ -4,7 +4,6 @@
 
 | 번호 | 질문 | 추천 | 언제까지 |
 | --- | --- | --- | --- |
-| Q-03 | 수업 노트북에서 옮긴 코드를 GitHub에 올려도 될까? 저장소는 공개인가? | 수업 자료의 공개 조건을 확인하기 전에는 비공개로 두거나 push하지 않는다 | 첫 push 전 |
 | Q-07 | 그림의 네 번째 주제 "발전된 RAG 기법의 도입 사례"도 넣을까? | 실행할 RAG가 아니므로 화면이 아니라 조사 문서로 만든다. 실제 사례는 출처를 찾아 적는다 | 2차 뒤 |
 | Q-09 | 골든셋 채점 화면을 언제 다시 이야기할까? ([D-0006](decisions/0006-no-scoring-in-v1.md)) | 2차가 끝나고 RAG가 8개가 됐을 때 | 2차 뒤 |
 | Q-13 | 화면에서 지시문을 직접 고쳐 쓰는 기능은 언제 만들까? ([D-0018](decisions/0018-prompt-versions.md)) | 고르기를 써 보고, Agentic과 Self/Corrective의 2판을 잰 뒤 | 2판을 잰 뒤 |
@@ -18,6 +17,7 @@
 | 화면은 무엇으로 만들까? | React | [D-0002](decisions/0002-fastapi-react.md) |
 | Q-01 확인 팝업은 언제 띄울까? | 비교 실행, 색인 만들기, 로그 삭제 | [D-0005](decisions/0005-confirm-popups.md) |
 | Q-02 로그를 SQLite에 저장할까? | 그렇게 한다 | [D-0003](decisions/0003-sqlite-log.md) |
+| Q-03 수업 노트북에서 옮긴 코드를 공개 저장소에 둘까? | 공개로 둔다. 출처를 밝힌다 | [D-0022](decisions/0022-public-repository.md) |
 | Q-04 그래프는 미리 뽑은 삼중항으로 만들까? | 그렇게 한다 | [D-0004](decisions/0004-prebuilt-graph.md) |
 | Q-05 다른 RAG도 더 있을까? | 노트북을 더 찾는 대신 eple이 10가지를 골랐다 | [D-0007](decisions/0007-ten-rag-methods.md) |
 | Q-06 골든셋 채점 화면도 만들까? | 첫 버전에서는 뺀다. 다시 볼 때는 Q-09 | [D-0006](decisions/0006-no-scoring-in-v1.md) |
